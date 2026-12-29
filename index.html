@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>元素週期表雙人觸控對戰｜大屏／平板雙模式版</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body data-mode="bigscreen" data-tablet-layout="side-by-side">
+  <div class="app-shell">
+    <!-- 頂部狀態與控制列 -->
+    <header class="top-bar">
+      <div class="team-hud left-hud">
+        <span id="left-team-name" class="team-badge">元素藍隊</span>
+        <div class="score-box">
+          <span id="left-score" class="score-value">0</span>
+          <span class="score-unit">分</span>
+        </div>
+        <span id="left-combo" class="combo-pill">🔥 0 連擊</span>
+      </div>
+
+      <div class="center-controls">
+        <span id="difficulty-hud-pill" class="difficulty-hud-pill">🟢 簡單版</span>
+        <div id="main-timer-box" class="main-timer-box">
+          <span class="main-timer-label">剩餘對戰時間</span>
+          <span id="main-timer-value" class="main-timer-value">90</span>
+        </div>
+        <div class="ctrl-btn-group">
+          <button id="btn-mode-toggle" class="icon-btn mode-toggle-btn" type="button" title="切換大屏／平板使用版">🖥️ 大屏版</button>
+          <button id="btn-tablet-layout" class="icon-btn tablet-layout-btn is-hidden" type="button" title="切換平板並排或面對面模式">👥 並排</button>
+          <button id="btn-pause" class="icon-btn" type="button">⏸ <span class="btn-label">暫停</span></button>
+          <button id="btn-sound" class="icon-btn" type="button">🔊 <span class="btn-label">音效</span></button>
+          <button id="btn-fullscreen" class="icon-btn" type="button">⛶ <span class="btn-label">全螢幕</span></button>
+          <button id="btn-setup" class="icon-btn" type="button">⚙ <span class="btn-label">設定</span></button>
+        </div>
+      </div>
+
+      <div class="team-hud right-hud">
+        <span id="right-combo" class="combo-pill">🔥 0 連擊</span>
+        <div class="score-box">
+          <span id="right-score" class="score-value">0</span>
+          <span class="score-unit">分</span>
+        </div>
+        <span id="right-team-name" class="team-badge">元素橘隊</span>
+      </div>
+    </header>
+
+    <!-- 主戰場：左隊作答區 | 左隊題卡 | 右隊題卡 | 右隊作答區 -->
+    <main id="battle-arena" class="battle-arena">
+      <!-- 左隊選項區 -->
+      <section class="options-column left-col" aria-label="藍隊作答區">
+        <div class="col-header">
+          <span>⬅ 藍隊觸控作答區</span>
+          <span id="left-q-counter">第 1 題</span>
+        </div>
+        <div id="left-options" class="options-stack"></div>
+      </section>
+
+      <!-- 中央：左隊專屬題目卡 -->
+      <section class="prompt-column left-prompt" aria-label="藍隊題目區">
+        <div class="prompt-meta-row">
+          <span class="direction-pill">⬅ 藍隊題目</span>
+          <span id="left-tier-badge" class="tier-badge">常見元素</span>
+        </div>
+        <div class="q-timer-wrap">
+          <div class="q-timer-info">
+            <span>單題防卡關倒數</span>
+            <span id="left-q-timer-text">8.0s</span>
+          </div>
+          <div class="q-timer-track">
+            <div id="left-q-timer-fill" class="q-timer-fill"></div>
+          </div>
+        </div>
+        <div id="left-card-body" class="prompt-card-body">
+          <span id="left-prompt-type" class="prompt-type-tag">準備開始</span>
+          <div id="left-prompt-main" class="prompt-main">鋅</div>
+          <ul id="left-prompt-traits" class="prompt-traits-list is-hidden"></ul>
+          <div id="left-prompt-sub" class="prompt-sub">Zn / Zinc</div>
+        </div>
+        <div id="left-feedback" class="feedback-banner">等待對戰開始</div>
+      </section>
+
+      <!-- 中央：右隊專屬題目卡 -->
+      <section class="prompt-column right-prompt" aria-label="橘隊題目區">
+        <div class="prompt-meta-row">
+          <span id="right-tier-badge" class="tier-badge">常見元素</span>
+          <span class="direction-pill">橘隊題目 ➡</span>
+        </div>
+        <div class="q-timer-wrap">
+          <div class="q-timer-info">
+            <span>單題防卡關倒數</span>
+            <span id="right-q-timer-text">8.0s</span>
+          </div>
+          <div class="q-timer-track">
+            <div id="right-q-timer-fill" class="q-timer-fill"></div>
+          </div>
+        </div>
+        <div id="right-card-body" class="prompt-card-body">
+          <span id="right-prompt-type" class="prompt-type-tag">準備開始</span>
+          <div id="right-prompt-main" class="prompt-main">Cu</div>
+          <ul id="right-prompt-traits" class="prompt-traits-list is-hidden"></ul>
+          <div id="right-prompt-sub" class="prompt-sub">Copper</div>
+        </div>
+        <div id="right-feedback" class="feedback-banner">等待對戰開始</div>
+      </section>
+
+      <!-- 右隊選項區 -->
+      <section class="options-column right-col" aria-label="橘隊作答區">
+        <div class="col-header">
+          <span id="right-q-counter">第 1 題</span>
+          <span>橘隊觸控作答區 ➡</span>
+        </div>
+        <div id="right-options" class="options-stack"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 開局設定視窗 -->
+  <div id="setup-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h1 class="modal-title">⚗️ 元素週期表雙人觸控對戰</h1>
+      <p class="modal-subtitle">國中理化核心版｜大屏／平板雙模式・三階難度分級・相同題庫獨立洗牌</p>
+
+      <div class="setup-grid">
+        <div class="setting-group full-span">
+          <span class="setting-label">📺 選擇使用版本（螢幕模式）</span>
+          <div class="mode-grid" data-setting="displayMode">
+            <button type="button" class="mode-card-btn is-active" data-value="bigscreen">
+              <span class="mode-card-title">🖥️ 大屏使用版</span>
+              <span class="mode-card-desc">適用教室觸控大螢幕／電子白板：經典左右四欄對稱、超大字體高對比，雙人並肩站立作答不互撞</span>
+            </button>
+            <button type="button" class="mode-card-btn" data-value="tablet">
+              <span class="mode-card-title">📱 平板使用版</span>
+              <span class="mode-card-desc">適用 iPad／Android 平板：緊湊頂部列＋2×2 大方格觸控按鈕，支援「並排」與「面對面 180°」對戰</span>
+            </button>
+          </div>
+          <div id="tablet-layout-subpanel" class="tablet-layout-subpanel is-hidden">
+            <span class="subpanel-label">📱 平板擺放方式：</span>
+            <div class="segmented-row" data-setting="tabletLayout">
+              <button type="button" class="seg-btn is-active" data-value="side-by-side">👥 左右並排（並肩坐）</button>
+              <button type="button" class="seg-btn" data-value="face-to-face">🔄 面對面 180°（平放桌面對坐）</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-group full-span">
+          <span class="setting-label">🎯 選擇對戰難度</span>
+          <div class="difficulty-grid" data-setting="difficulty">
+            <button type="button" class="diff-card-btn is-active" data-value="easy">
+              <span class="diff-card-title">🟢 簡單版</span>
+              <span class="diff-card-desc">僅常見元素（36 個）中英文與符號對照（例如：鋅 ⇄ Zn / Zinc）</span>
+            </button>
+            <button type="button" class="diff-card-btn" data-value="medium">
+              <span class="diff-card-title">🟡 中階版</span>
+              <span class="diff-card-desc">簡單版＋最核心精簡大字之常見原子特性、原子序與原子量</span>
+            </button>
+            <button type="button" class="diff-card-btn" data-value="hard">
+              <span class="diff-card-title">🔴 困難版</span>
+              <span class="diff-card-desc">簡單＋中階＋5 大特色族共同特性判斷與「3 同族＋1 不同族」找異類</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">⏱ 對戰總時間</span>
+          <div class="segmented-row" data-setting="duration">
+            <button type="button" class="seg-btn" data-value="60">60 秒</button>
+            <button type="button" class="seg-btn is-active" data-value="90">90 秒</button>
+            <button type="button" class="seg-btn" data-value="120">120 秒</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">⏳ 單題防卡關限時（逾時 0 分換題）</span>
+          <div class="segmented-row" data-setting="questionLimit">
+            <button type="button" class="seg-btn" data-value="5">5 秒</button>
+            <button type="button" class="seg-btn is-active" data-value="8">8 秒</button>
+            <button type="button" class="seg-btn" data-value="10">10 秒</button>
+            <button type="button" class="seg-btn" data-value="15">15 秒</button>
+          </div>
+        </div>
+
+        <div class="setting-group full-span">
+          <span class="setting-label">🏷 隊伍名稱（選填）</span>
+          <div class="team-input-row">
+            <input id="input-left-name" class="text-input" type="text" value="元素藍隊" maxlength="10" placeholder="左隊名稱">
+            <input id="input-right-name" class="text-input" type="text" value="元素橘隊" maxlength="10" placeholder="右隊名稱">
+          </div>
+        </div>
+      </div>
+
+      <div id="rules-summary" class="rules-summary"></div>
+
+      <button id="btn-start-match" class="primary-cta" type="button">🚀 開始對戰</button>
+    </div>
+  </div>
+
+  <!-- 暫停防偷看遮罩 -->
+  <div id="pause-modal" class="modal-overlay is-hidden">
+    <div class="modal-card" style="max-width: 460px; text-align: center;">
+      <h2 class="modal-title">⏸ 對戰已暫停</h2>
+      <p class="modal-subtitle">主計時與雙方單題倒數均已凍結</p>
+      <div class="modal-actions">
+        <button id="btn-resume" class="primary-cta" type="button" style="font-size: 1rem;">▶ 繼續對戰</button>
+        <button id="btn-pause-to-setup" class="secondary-cta" type="button">⚙ 返回設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 結算與錯題回顧視窗 -->
+  <div id="result-modal" class="modal-overlay is-hidden">
+    <div class="modal-card result-modal-card">
+      <h2 id="result-modal-title" class="modal-title">🏁 對戰結束！成績結算</h2>
+      <div id="winner-banner" class="winner-banner">🏆 元素藍隊 獲勝！</div>
+
+      <div class="stats-compare">
+        <div class="stat-card left-stat">
+          <div class="stat-card-header">
+            <strong id="res-left-name">元素藍隊</strong>
+            <span id="res-left-score" class="stat-score-big">0 分</span>
+          </div>
+          <div class="stat-metrics">
+            <div class="metric-item"><span id="res-left-correct" class="metric-val">0</span><span class="metric-lbl">答對</span></div>
+            <div class="metric-item"><span id="res-left-wrong" class="metric-val">0</span><span class="metric-lbl">答錯</span></div>
+            <div class="metric-item"><span id="res-left-timeout" class="metric-val">0</span><span class="metric-lbl">逾時</span></div>
+            <div class="metric-item"><span id="res-left-acc" class="metric-val">0%</span><span class="metric-lbl">正確率</span></div>
+          </div>
+        </div>
+
+        <div class="stat-card right-stat">
+          <div class="stat-card-header">
+            <strong id="res-right-name">元素橘隊</strong>
+            <span id="res-right-score" class="stat-score-big">0 分</span>
+          </div>
+          <div class="stat-metrics">
+            <div class="metric-item"><span id="res-right-correct" class="metric-val">0</span><span class="metric-lbl">答對</span></div>
+            <div class="metric-item"><span id="res-right-wrong" class="metric-val">0</span><span class="metric-lbl">答錯</span></div>
+            <div class="metric-item"><span id="res-right-timeout" class="metric-val">0</span><span class="metric-lbl">逾時</span></div>
+            <div class="metric-item"><span id="res-right-acc" class="metric-val">0%</span><span class="metric-lbl">正確率</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 講評切換列：兩隊錯誤元素總結（預設） / 逐題錯題明細 -->
+      <div class="review-header-bar">
+        <div class="review-tabs" role="tablist">
+          <button id="tab-elements" class="review-tab-btn is-active" type="button" data-tab="elements">🧪 兩隊錯誤元素總結（0 項）</button>
+          <button id="tab-details" class="review-tab-btn" type="button" data-tab="details">📝 逐題錯題明細（0 題）</button>
+        </div>
+        <div id="element-filter-bar" class="element-filter-bar">
+          <button type="button" class="filter-pill-btn is-active" data-filter="all">全部</button>
+          <button type="button" class="filter-pill-btn" data-filter="both">⚠️ 雙方皆錯</button>
+          <button id="filter-left-btn" type="button" class="filter-pill-btn" data-filter="left">元素藍隊</button>
+          <button id="filter-right-btn" type="button" class="filter-pill-btn" data-filter="right">元素橘隊</button>
+        </div>
+      </div>
+
+      <!-- 視圖 A：兩隊所有錯誤元素（與困難版族特性）總結 -->
+      <div id="wrong-elements-panel" class="review-panel">
+        <div id="wrong-elements-grid" class="wrong-elements-grid"></div>
+      </div>
+
+      <!-- 視圖 B：逐題錯題與逾時明細 -->
+      <div id="mistake-list" class="review-panel mistake-list is-hidden"></div>
+
+      <div class="modal-actions">
+        <button id="btn-rematch" class="primary-cta" type="button" style="font-size: 1.05rem;">🔄 再戰一局</button>
+        <button id="btn-result-setup" class="secondary-cta" type="button">⚙ 調整設定</button>
+      </div>
+    </div>
+  </div>
+  <script src="src/data.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
