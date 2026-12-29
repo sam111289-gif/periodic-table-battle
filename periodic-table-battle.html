@@ -1,0 +1,3640 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>元素週期表雙人觸控對戰｜大屏／平板雙模式版（離線單檔版）</title>
+  <style>
+/* 元素週期表雙人對戰－教室觸控大螢幕樣式表（零外部依賴，v5 精簡大字與族特徵強化版） */
+:root {
+  --bg-deep: #0b1120;
+  --bg-panel: #131c31;
+  --bg-card: #1b2640;
+  --bg-card-elevated: #223052;
+  --border-subtle: rgba(148, 163, 184, 0.22);
+
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+
+  /* 藍隊主題色 */
+  --left-primary: #38bdf8;
+  --left-strong: #0284c7;
+  --left-soft: rgba(56, 189, 248, 0.14);
+  --left-border: rgba(56, 189, 248, 0.48);
+
+  /* 橘隊主題色 */
+  --right-primary: #fb923c;
+  --right-strong: #ea580c;
+  --right-soft: rgba(251, 146, 60, 0.14);
+  --right-border: rgba(251, 146, 60, 0.48);
+
+  /* 難度色 */
+  --easy-color: #4ade80;
+  --medium-color: #facc15;
+  --hard-color: #f87171;
+
+  /* 狀態回饋色 */
+  --correct: #22c55e;
+  --correct-bg: rgba(34, 197, 94, 0.24);
+  --wrong: #ef4444;
+  --wrong-bg: rgba(239, 68, 68, 0.24);
+  --warn: #facc15;
+  --both-warn: #f43f5e;
+  --both-warn-bg: rgba(244, 63, 94, 0.14);
+  --radius-lg: 18px;
+  --radius-md: 14px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 0%, #172554 0%, var(--bg-deep) 68%);
+  color: var(--text-main);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, sans-serif;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font-family: inherit;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ====== 頂部控制列 ====== */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 12px 16px 16px;
+  gap: 12px;
+}
+
+.top-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  background: rgba(19, 28, 49, 0.9);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 10px 18px;
+  min-height: 76px;
+  flex-shrink: 0;
+}
+
+.team-hud {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.team-hud.right-hud {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.team-badge {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: clamp(0.95rem, 1.35vw, 1.25rem);
+  letter-spacing: 0.04em;
+}
+
+.left-hud .team-badge {
+  background: var(--left-soft);
+  color: var(--left-primary);
+  border: 1px solid var(--left-border);
+}
+
+.right-hud .team-badge {
+  background: var(--right-soft);
+  color: var(--right-primary);
+  border: 1px solid var(--right-border);
+}
+
+.score-box {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.score-value {
+  font-size: clamp(1.9rem, 3.2vw, 2.9rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.left-hud .score-value { color: var(--left-primary); }
+.right-hud .score-value { color: var(--right-primary); }
+
+.score-unit {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.combo-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: rgba(250, 204, 21, 0.16);
+  color: var(--warn);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.combo-pill.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 中央總倒數計時器與控制按鈕 */
+.center-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.difficulty-hud-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border-subtle);
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.main-timer-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 126px;
+  padding: 6px 16px;
+  border-radius: 14px;
+  background: #0f172a;
+  border: 2px solid rgba(148, 163, 184, 0.35);
+}
+
+.main-timer-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.main-timer-value {
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.main-timer-box.is-danger {
+  border-color: var(--wrong);
+  background: rgba(239, 68, 68, 0.18);
+  animation: pulseDanger 0.7s infinite alternate;
+}
+
+.main-timer-box.is-danger .main-timer-value { color: #fca5a5; }
+
+@keyframes pulseDanger {
+  from { transform: scale(1); }
+  to { transform: scale(1.05); }
+}
+
+.ctrl-btn-group { display: flex; gap: 8px; }
+
+.icon-btn {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.1s, background 0.15s;
+}
+
+.icon-btn:active { transform: scale(0.95); background: var(--bg-card-elevated); }
+
+.icon-btn.is-hidden { display: none; }
+
+.mode-toggle-btn {
+  background: rgba(37, 99, 235, 0.24);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #dbeafe;
+}
+
+.tablet-layout-btn {
+  background: rgba(168, 85, 247, 0.22);
+  border-color: rgba(192, 132, 252, 0.55);
+  color: #f3e8ff;
+}
+
+/* ====== 主戰場四欄對稱結構（大屏使用版預設） ====== */
+.battle-arena {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr 0.95fr 1.15fr;
+  grid-template-rows: 1fr;
+  grid-template-areas: "left-opt left-prompt right-prompt right-opt";
+  gap: 14px;
+}
+
+.options-column.left-col { grid-area: left-opt; }
+.prompt-column.left-prompt { grid-area: left-prompt; }
+.prompt-column.right-prompt { grid-area: right-prompt; }
+.options-column.right-col { grid-area: right-opt; }
+
+/* 兩側作答區 */
+.options-column {
+  display: flex;
+  flex-direction: column;
+  background: rgba(19, 28, 49, 0.78);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  gap: 12px;
+  min-height: 0;
+}
+
+.options-column.left-col { border: 2px solid var(--left-border); }
+.options-column.right-col { border: 2px solid var(--right-border); }
+
+.col-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
+.options-stack {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.opt-btn {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 2px solid rgba(148, 163, 184, 0.28);
+  color: var(--text-main);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.left-col .opt-btn:hover { border-color: var(--left-primary); }
+.right-col .opt-btn:hover { border-color: var(--right-primary); }
+
+.opt-btn:active:not(.is-locked) { transform: scale(0.96); background: var(--bg-card-elevated); }
+.opt-btn.is-locked { pointer-events: none; opacity: 0.72; }
+
+.opt-btn.is-correct {
+  opacity: 1 !important;
+  background: var(--correct-bg);
+  border-color: var(--correct);
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+  animation: popCorrect 0.25s ease;
+}
+
+.opt-btn.is-wrong {
+  opacity: 1 !important;
+  background: var(--wrong-bg);
+  border-color: var(--wrong);
+  animation: shakeWrong 0.28s ease;
+}
+
+.opt-btn.is-reveal {
+  opacity: 1 !important;
+  border-color: var(--correct);
+  background: rgba(34, 197, 94, 0.15);
+}
+
+@keyframes popCorrect {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shakeWrong {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-7px); }
+  75% { transform: translateX(7px); }
+}
+
+.opt-label {
+  font-size: clamp(1.3rem, 2.1vw, 1.95rem);
+  font-weight: 800;
+  line-height: 1.2;
+  word-break: break-word;
+}
+
+/* 精簡核心原子特性／族特性選項：大字清晰易讀 */
+.opt-label.is-long {
+  font-size: clamp(1.06rem, 1.48vw, 1.42rem);
+  font-weight: 800;
+  line-height: 1.32;
+}
+
+.opt-sub {
+  font-size: clamp(0.88rem, 1.18vw, 1.08rem);
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+/* ====== 中央雙軌題目區 ====== */
+.prompt-column {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  gap: 12px;
+  min-height: 0;
+  position: relative;
+}
+
+.prompt-column.left-prompt {
+  border: 2px solid var(--left-border);
+  box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.08);
+}
+
+.prompt-column.right-prompt {
+  border: 2px solid var(--right-border);
+  box-shadow: inset 0 0 28px rgba(251, 146, 60, 0.08);
+}
+
+.prompt-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.direction-pill {
+  font-size: 0.85rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+
+.left-prompt .direction-pill { background: var(--left-soft); color: var(--left-primary); }
+.right-prompt .direction-pill { background: var(--right-soft); color: var(--right-primary); }
+
+.tier-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+.tier-badge.is-uncommon {
+  background: rgba(168, 85, 247, 0.22);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+}
+
+.tier-badge.is-group {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.45);
+}
+
+/* 單題防卡關倒數條 */
+.q-timer-wrap { display: flex; flex-direction: column; gap: 5px; }
+
+.q-timer-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.q-timer-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+
+.q-timer-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  transition: width 0.08s linear, background-color 0.2s;
+}
+
+.left-prompt .q-timer-fill { background: var(--left-primary); }
+.right-prompt .q-timer-fill { background: var(--right-primary); }
+.q-timer-fill.is-urgent { background: var(--wrong) !important; }
+
+/* 中央題目主視覺卡 */
+.prompt-card-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: var(--radius-md);
+  padding: 16px 14px;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.prompt-card-body.is-odd-card {
+  border: 2px solid rgba(244, 63, 94, 0.65);
+  box-shadow: inset 0 0 24px rgba(244, 63, 94, 0.12);
+}
+
+.prompt-type-tag {
+  font-size: clamp(0.86rem, 1.08vw, 1.05rem);
+  font-weight: 900;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  letter-spacing: 0.04em;
+}
+
+.prompt-type-tag.is-odd-out {
+  background: rgba(244, 63, 94, 0.28);
+  color: #fecdd3;
+  border: 1px solid #f43f5e;
+}
+
+.prompt-main {
+  font-size: clamp(2.1rem, 3.8vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1.18;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.prompt-main.is-hidden { display: none; }
+
+/* 中階版核心精簡原子特性：大字高對比聚焦 */
+.prompt-main.is-prop {
+  font-size: clamp(1.5rem, 2.35vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.38;
+  color: #fef08a;
+  padding: 4px 6px;
+}
+
+/* 困難版「找不同族」之族標題 */
+.prompt-main.is-group-title {
+  font-size: clamp(1.35rem, 1.95vw, 1.9rem);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+/* 困難版族共同特性條列卡片 */
+.prompt-traits-list {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px;
+  width: 100%;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+}
+
+.prompt-traits-list.is-hidden { display: none; }
+
+.prompt-traits-list li {
+  font-size: clamp(0.98rem, 1.32vw, 1.28rem);
+  font-weight: 800;
+  color: #f1f5f9;
+  line-height: 1.38;
+  padding-left: 16px;
+  position: relative;
+}
+
+.prompt-traits-list li::before {
+  content: "▸";
+  position: absolute;
+  left: 0;
+  color: #facc15;
+  font-weight: 900;
+}
+
+.prompt-sub {
+  font-size: clamp(0.92rem, 1.2vw, 1.18rem);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.prompt-sub.is-odd-hint {
+  color: #fda4af;
+  font-weight: 900;
+}
+
+/* 回饋狀態條 */
+.feedback-banner {
+  min-height: 52px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 12px;
+  font-size: clamp(0.9rem, 1.15vw, 1.08rem);
+  font-weight: 800;
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--text-dim);
+  transition: background 0.15s, color 0.15s;
+}
+
+.feedback-banner.is-correct { background: var(--correct-bg); color: #86efac; border: 1px solid var(--correct); }
+.feedback-banner.is-wrong { background: var(--wrong-bg); color: #fca5a5; border: 1px solid var(--wrong); }
+.feedback-banner.is-timeout { background: rgba(250, 204, 21, 0.18); color: #fde047; border: 1px solid var(--warn); }
+
+/* ====== 遮罩視窗（開局設定 / 暫停 / 結算） ====== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 10, 22, 0.84);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 100;
+}
+
+.modal-overlay.is-hidden { display: none; }
+
+.modal-card {
+  width: 100%;
+  max-width: 880px;
+  max-height: 94vh;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 22px;
+  padding: 24px 28px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.modal-title {
+  margin: 0 0 6px;
+  font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+  font-weight: 900;
+  text-align: center;
+}
+
+.modal-subtitle {
+  margin: 0 0 18px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.setup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.setting-group {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.setting-group.full-span { grid-column: 1 / -1; }
+
+.setting-label {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #e2e8f0;
+  margin-bottom: 10px;
+}
+
+.segmented-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.seg-btn {
+  flex: 1;
+  min-width: 84px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.seg-btn.is-active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #60a5fa;
+}
+
+/* 使用版本（大屏／平板）選擇卡 */
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.mode-card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 2px solid var(--border-subtle);
+  transition: transform 0.1s, border-color 0.15s, background 0.15s;
+}
+
+.mode-card-btn:active { transform: scale(0.98); }
+.mode-card-title { font-size: 1.02rem; font-weight: 900; }
+
+.mode-card-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.42;
+  font-weight: 600;
+}
+
+.mode-card-btn.is-active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.mode-card-btn.is-active .mode-card-title { color: #7dd3fc; }
+.mode-card-btn.is-active .mode-card-desc { color: #e2e8f0; }
+
+.tablet-layout-subpanel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tablet-layout-subpanel.is-hidden { display: none; }
+
+.subpanel-label {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+/* 三階難度選擇卡 */
+.difficulty-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.diff-card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 2px solid var(--border-subtle);
+  transition: transform 0.1s, border-color 0.15s, background 0.15s;
+}
+
+.diff-card-btn:active { transform: scale(0.98); }
+.diff-card-title { font-size: 1rem; font-weight: 900; }
+
+.diff-card-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.42;
+  font-weight: 600;
+}
+
+.diff-card-btn.is-active[data-value="easy"] {
+  border-color: var(--easy-color);
+  background: rgba(74, 222, 128, 0.14);
+}
+.diff-card-btn.is-active[data-value="easy"] .diff-card-title { color: var(--easy-color); }
+
+.diff-card-btn.is-active[data-value="medium"] {
+  border-color: var(--medium-color);
+  background: rgba(250, 204, 21, 0.14);
+}
+.diff-card-btn.is-active[data-value="medium"] .diff-card-title { color: var(--medium-color); }
+
+.diff-card-btn.is-active[data-value="hard"] {
+  border-color: var(--hard-color);
+  background: rgba(248, 113, 113, 0.15);
+}
+.diff-card-btn.is-active[data-value="hard"] .diff-card-title { color: var(--hard-color); }
+
+.diff-card-btn.is-active .diff-card-desc { color: #e2e8f0; }
+
+.team-input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.text-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid var(--border-subtle);
+  font-size: 0.95rem;
+  font-weight: 700;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.rules-summary {
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 0.88rem;
+  color: #cbd5e1;
+  line-height: 1.65;
+  margin-bottom: 18px;
+}
+
+.primary-cta {
+  width: 100%;
+  padding: 15px 24px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: #ffffff;
+  font-size: 1.2rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+}
+
+.primary-cta:active { transform: scale(0.98); }
+
+.secondary-cta {
+  padding: 13px 20px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* ====== 結算面板（含錯誤元素總結與逐題明細切換） ====== */
+.result-modal-card { max-width: 1060px; }
+
+.winner-banner {
+  text-align: center;
+  font-size: clamp(1.35rem, 2.5vw, 2.1rem);
+  font-weight: 900;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+
+.stats-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.stat-card {
+  border-radius: 14px;
+  padding: 13px 16px;
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.stat-card.left-stat { border: 2px solid var(--left-border); }
+.stat-card.right-stat { border: 2px solid var(--right-border); }
+
+.stat-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+
+.stat-score-big { font-size: 1.95rem; font-weight: 900; }
+.left-stat .stat-score-big { color: var(--left-primary); }
+.right-stat .stat-score-big { color: var(--right-primary); }
+
+.stat-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.metric-item {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  padding: 7px 4px;
+}
+
+.metric-val { display: block; font-size: 1.1rem; font-weight: 800; }
+.metric-lbl { font-size: 0.74rem; color: var(--text-muted); }
+
+/* 講評分頁與篩選列 */
+.review-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.review-tabs { display: inline-flex; gap: 8px; }
+
+.review-tab-btn {
+  padding: 9px 16px;
+  border-radius: 11px;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.review-tab-btn.is-active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #60a5fa;
+}
+
+.element-filter-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.element-filter-bar.is-hidden { display: none; }
+
+.filter-pill-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.75);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.filter-pill-btn.is-active {
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
+  border-color: var(--left-primary);
+}
+
+.review-panel {
+  max-height: 310px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.72);
+  margin-bottom: 16px;
+  padding: 12px;
+}
+
+.review-panel.is-hidden { display: none; }
+
+/* 兩隊錯誤元素總結卡片網格 */
+.wrong-elements-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.elem-summary-card {
+  background: rgba(27, 38, 64, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.elem-summary-card.is-both-wrong {
+  border: 2px solid rgba(244, 63, 94, 0.65);
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.14) 0%, rgba(27, 38, 64, 0.92) 55%);
+}
+
+.elem-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.elem-identity { display: flex; align-items: center; gap: 10px; }
+
+.elem-symbol-box {
+  min-width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0 4px;
+}
+
+.elem-symbol-box.is-group-box {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.14);
+}
+
+.elem-symbol-text { font-size: 1.3rem; font-weight: 900; line-height: 1; color: #ffffff; }
+.elem-num-mini { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+
+.elem-name-block { display: flex; flex-direction: column; gap: 2px; }
+.elem-zh-title { font-size: 1.15rem; font-weight: 900; color: #ffffff; }
+.elem-en-sub { font-size: 0.84rem; font-weight: 700; color: #cbd5e1; }
+
+.elem-count-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+
+.m-tag { font-size: 0.75rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+.m-tag.left { background: var(--left-soft); color: var(--left-primary); border: 1px solid rgba(56, 189, 248, 0.35); }
+.m-tag.right { background: var(--right-soft); color: var(--right-primary); border: 1px solid rgba(251, 146, 60, 0.35); }
+.m-tag.both { background: var(--both-warn-bg); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.55); }
+.m-tag.timeout { background: rgba(250, 204, 21, 0.2); color: #fde047; }
+.m-tag.tier-uncommon { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+.m-tag.tier-group { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
+
+.elem-facts-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.fact-chip {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.75);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.elem-prop-text { font-size: 0.88rem; color: #e2e8f0; line-height: 1.48; font-weight: 600; }
+
+.elem-weak-types {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  border-top: 1px dashed rgba(148, 163, 184, 0.2);
+  padding-top: 6px;
+}
+
+.empty-state-box {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 16px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #86efac;
+}
+
+.mistake-list { padding: 0; }
+
+.mistake-row {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.mistake-row:last-child { border-bottom: none; }
+.mistake-tags { display: inline-flex; gap: 6px; margin-right: 8px; }
+
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ====== 平板使用版專屬樣式（iPad / Android 平板） ====== */
+body[data-mode="tablet"] .app-shell {
+  padding: 8px 10px 10px;
+  gap: 8px;
+}
+
+body[data-mode="tablet"] .top-bar {
+  min-height: 54px;
+  padding: 6px 10px;
+  gap: 8px;
+  border-radius: 14px;
+}
+
+body[data-mode="tablet"] .team-hud {
+  gap: 8px;
+}
+
+body[data-mode="tablet"] .team-badge {
+  padding: 4px 10px;
+  font-size: clamp(0.8rem, 1.4vw, 0.98rem);
+  white-space: nowrap;
+}
+
+body[data-mode="tablet"] .score-value {
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+}
+
+body[data-mode="tablet"] .score-unit {
+  font-size: 0.78rem;
+}
+
+body[data-mode="tablet"] .combo-pill {
+  padding: 2px 7px;
+  font-size: 0.75rem;
+}
+
+body[data-mode="tablet"] .center-controls {
+  gap: 6px;
+}
+
+body[data-mode="tablet"] .difficulty-hud-pill {
+  padding: 4px 8px;
+  font-size: 0.76rem;
+}
+
+body[data-mode="tablet"] .main-timer-box {
+  min-width: 78px;
+  padding: 4px 10px;
+  border-radius: 11px;
+}
+
+body[data-mode="tablet"] .main-timer-label {
+  display: none;
+}
+
+body[data-mode="tablet"] .main-timer-value {
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+}
+
+body[data-mode="tablet"] .ctrl-btn-group {
+  gap: 5px;
+}
+
+body[data-mode="tablet"] .icon-btn {
+  height: 36px;
+  padding: 0 9px;
+  font-size: 0.8rem;
+  border-radius: 10px;
+}
+
+body[data-mode="tablet"] .icon-btn .btn-label {
+  display: none;
+}
+
+/* 平板預設：左右並排（上方題目卡 + 下方 2x2 大方格觸控區） */
+body[data-mode="tablet"] .battle-arena {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  grid-template-areas:
+    "left-prompt right-prompt"
+    "left-opt    right-opt";
+  gap: 10px;
+}
+
+body[data-mode="tablet"] .prompt-column {
+  padding: 10px 12px;
+  gap: 7px;
+  border-radius: 14px;
+}
+
+body[data-mode="tablet"] .options-column {
+  padding: 10px;
+  gap: 8px;
+  border-radius: 14px;
+}
+
+body[data-mode="tablet"] .col-header {
+  font-size: 0.8rem;
+}
+
+body[data-mode="tablet"] .options-stack {
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 9px;
+}
+
+body[data-mode="tablet"] .opt-btn {
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+
+body[data-mode="tablet"] .opt-label {
+  font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+}
+
+body[data-mode="tablet"] .opt-label.is-long {
+  font-size: clamp(0.86rem, 1.45vw, 1.08rem);
+  line-height: 1.28;
+}
+
+body[data-mode="tablet"] .opt-sub {
+  font-size: clamp(0.76rem, 1.2vw, 0.92rem);
+}
+
+body[data-mode="tablet"] .prompt-card-body {
+  padding: 10px 10px;
+  gap: 6px;
+}
+
+body[data-mode="tablet"] .prompt-type-tag {
+  font-size: clamp(0.76rem, 1.2vw, 0.9rem);
+  padding: 4px 10px;
+}
+
+body[data-mode="tablet"] .prompt-main {
+  font-size: clamp(1.65rem, 3.4vw, 2.55rem);
+}
+
+body[data-mode="tablet"] .prompt-main.is-prop {
+  font-size: clamp(1.15rem, 2.1vw, 1.65rem);
+  line-height: 1.32;
+}
+
+body[data-mode="tablet"] .prompt-main.is-group-title {
+  font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+}
+
+body[data-mode="tablet"] .prompt-traits-list {
+  padding: 7px 9px;
+  gap: 4px;
+}
+
+body[data-mode="tablet"] .prompt-traits-list li {
+  font-size: clamp(0.8rem, 1.3vw, 0.98rem);
+  line-height: 1.3;
+}
+
+body[data-mode="tablet"] .prompt-sub {
+  font-size: clamp(0.8rem, 1.25vw, 0.96rem);
+}
+
+body[data-mode="tablet"] .feedback-banner {
+  min-height: 36px;
+  padding: 5px 8px;
+  font-size: clamp(0.8rem, 1.25vw, 0.94rem);
+  border-radius: 10px;
+}
+
+body[data-mode="tablet"] .q-timer-info {
+  font-size: 0.74rem;
+}
+
+body[data-mode="tablet"] .q-timer-track {
+  height: 7px;
+}
+
+/* 平板面對面 180° 模式：藍隊在上方旋轉 180° 面向對座玩家，橘隊在下方正向 */
+body[data-mode="tablet"][data-tablet-layout="face-to-face"] .battle-arena {
+  grid-template-columns: 1.08fr 0.92fr;
+  grid-template-rows: 1fr 1fr;
+  grid-template-areas:
+    "left-opt     left-prompt"
+    "right-prompt right-opt";
+  gap: 10px;
+}
+
+body[data-mode="tablet"][data-tablet-layout="face-to-face"] .left-prompt,
+body[data-mode="tablet"][data-tablet-layout="face-to-face"] .left-col {
+  transform: rotate(180deg);
+}
+
+/* 直立平板面對面模式：上方藍隊（選項靠頂邊）、下方橘隊（選項靠底邊） */
+@media (max-aspect-ratio: 1 / 1) {
+  body[data-mode="tablet"][data-tablet-layout="face-to-face"] .battle-arena {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1.05fr 0.95fr 0.95fr 1.05fr;
+    grid-template-areas:
+      "left-opt"
+      "left-prompt"
+      "right-prompt"
+      "right-opt";
+    gap: 8px;
+  }
+}
+
+/* 平板彈窗緊湊化，確保好滑好按 */
+body[data-mode="tablet"] .modal-card {
+  padding: 18px 20px;
+  border-radius: 18px;
+}
+
+body[data-mode="tablet"] .setup-grid,
+body[data-mode="tablet"] .difficulty-grid {
+  gap: 10px;
+}
+
+/* 窄螢幕（例如直立平板或小視窗）之彈窗與控制列自適應 */
+@media (max-width: 900px) {
+  .setup-grid,
+  .difficulty-grid,
+  .mode-grid,
+  .stats-compare,
+  .wrong-elements-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body[data-mode="tablet"] .top-bar {
+    grid-template-columns: 1fr auto 1fr;
+    padding: 5px 8px;
+  }
+
+  body[data-mode="tablet"] .difficulty-hud-pill,
+  body[data-mode="tablet"] .combo-pill {
+    display: none;
+  }
+}
+
+  </style>
+</head>
+<body data-mode="bigscreen" data-tablet-layout="side-by-side">
+  <div class="app-shell">
+    <!-- 頂部狀態與控制列 -->
+    <header class="top-bar">
+      <div class="team-hud left-hud">
+        <span id="left-team-name" class="team-badge">元素藍隊</span>
+        <div class="score-box">
+          <span id="left-score" class="score-value">0</span>
+          <span class="score-unit">分</span>
+        </div>
+        <span id="left-combo" class="combo-pill">🔥 0 連擊</span>
+      </div>
+
+      <div class="center-controls">
+        <span id="difficulty-hud-pill" class="difficulty-hud-pill">🟢 簡單版</span>
+        <div id="main-timer-box" class="main-timer-box">
+          <span class="main-timer-label">剩餘對戰時間</span>
+          <span id="main-timer-value" class="main-timer-value">90</span>
+        </div>
+        <div class="ctrl-btn-group">
+          <button id="btn-mode-toggle" class="icon-btn mode-toggle-btn" type="button" title="切換大屏／平板使用版">🖥️ 大屏版</button>
+          <button id="btn-tablet-layout" class="icon-btn tablet-layout-btn is-hidden" type="button" title="切換平板並排或面對面模式">👥 並排</button>
+          <button id="btn-pause" class="icon-btn" type="button">⏸ <span class="btn-label">暫停</span></button>
+          <button id="btn-sound" class="icon-btn" type="button">🔊 <span class="btn-label">音效</span></button>
+          <button id="btn-fullscreen" class="icon-btn" type="button">⛶ <span class="btn-label">全螢幕</span></button>
+          <button id="btn-setup" class="icon-btn" type="button">⚙ <span class="btn-label">設定</span></button>
+        </div>
+      </div>
+
+      <div class="team-hud right-hud">
+        <span id="right-combo" class="combo-pill">🔥 0 連擊</span>
+        <div class="score-box">
+          <span id="right-score" class="score-value">0</span>
+          <span class="score-unit">分</span>
+        </div>
+        <span id="right-team-name" class="team-badge">元素橘隊</span>
+      </div>
+    </header>
+
+    <!-- 主戰場：左隊作答區 | 左隊題卡 | 右隊題卡 | 右隊作答區 -->
+    <main id="battle-arena" class="battle-arena">
+      <!-- 左隊選項區 -->
+      <section class="options-column left-col" aria-label="藍隊作答區">
+        <div class="col-header">
+          <span>⬅ 藍隊觸控作答區</span>
+          <span id="left-q-counter">第 1 題</span>
+        </div>
+        <div id="left-options" class="options-stack"></div>
+      </section>
+
+      <!-- 中央：左隊專屬題目卡 -->
+      <section class="prompt-column left-prompt" aria-label="藍隊題目區">
+        <div class="prompt-meta-row">
+          <span class="direction-pill">⬅ 藍隊題目</span>
+          <span id="left-tier-badge" class="tier-badge">常見元素</span>
+        </div>
+        <div class="q-timer-wrap">
+          <div class="q-timer-info">
+            <span>單題防卡關倒數</span>
+            <span id="left-q-timer-text">8.0s</span>
+          </div>
+          <div class="q-timer-track">
+            <div id="left-q-timer-fill" class="q-timer-fill"></div>
+          </div>
+        </div>
+        <div id="left-card-body" class="prompt-card-body">
+          <span id="left-prompt-type" class="prompt-type-tag">準備開始</span>
+          <div id="left-prompt-main" class="prompt-main">鋅</div>
+          <ul id="left-prompt-traits" class="prompt-traits-list is-hidden"></ul>
+          <div id="left-prompt-sub" class="prompt-sub">Zn / Zinc</div>
+        </div>
+        <div id="left-feedback" class="feedback-banner">等待對戰開始</div>
+      </section>
+
+      <!-- 中央：右隊專屬題目卡 -->
+      <section class="prompt-column right-prompt" aria-label="橘隊題目區">
+        <div class="prompt-meta-row">
+          <span id="right-tier-badge" class="tier-badge">常見元素</span>
+          <span class="direction-pill">橘隊題目 ➡</span>
+        </div>
+        <div class="q-timer-wrap">
+          <div class="q-timer-info">
+            <span>單題防卡關倒數</span>
+            <span id="right-q-timer-text">8.0s</span>
+          </div>
+          <div class="q-timer-track">
+            <div id="right-q-timer-fill" class="q-timer-fill"></div>
+          </div>
+        </div>
+        <div id="right-card-body" class="prompt-card-body">
+          <span id="right-prompt-type" class="prompt-type-tag">準備開始</span>
+          <div id="right-prompt-main" class="prompt-main">Cu</div>
+          <ul id="right-prompt-traits" class="prompt-traits-list is-hidden"></ul>
+          <div id="right-prompt-sub" class="prompt-sub">Copper</div>
+        </div>
+        <div id="right-feedback" class="feedback-banner">等待對戰開始</div>
+      </section>
+
+      <!-- 右隊選項區 -->
+      <section class="options-column right-col" aria-label="橘隊作答區">
+        <div class="col-header">
+          <span id="right-q-counter">第 1 題</span>
+          <span>橘隊觸控作答區 ➡</span>
+        </div>
+        <div id="right-options" class="options-stack"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 開局設定視窗 -->
+  <div id="setup-modal" class="modal-overlay">
+    <div class="modal-card">
+      <h1 class="modal-title">⚗️ 元素週期表雙人觸控對戰</h1>
+      <p class="modal-subtitle">國中理化核心版｜大屏／平板雙模式・三階難度分級・相同題庫獨立洗牌</p>
+
+      <div class="setup-grid">
+        <div class="setting-group full-span">
+          <span class="setting-label">📺 選擇使用版本（螢幕模式）</span>
+          <div class="mode-grid" data-setting="displayMode">
+            <button type="button" class="mode-card-btn is-active" data-value="bigscreen">
+              <span class="mode-card-title">🖥️ 大屏使用版</span>
+              <span class="mode-card-desc">適用教室觸控大螢幕／電子白板：經典左右四欄對稱、超大字體高對比，雙人並肩站立作答不互撞</span>
+            </button>
+            <button type="button" class="mode-card-btn" data-value="tablet">
+              <span class="mode-card-title">📱 平板使用版</span>
+              <span class="mode-card-desc">適用 iPad／Android 平板：緊湊頂部列＋2×2 大方格觸控按鈕，支援「並排」與「面對面 180°」對戰</span>
+            </button>
+          </div>
+          <div id="tablet-layout-subpanel" class="tablet-layout-subpanel is-hidden">
+            <span class="subpanel-label">📱 平板擺放方式：</span>
+            <div class="segmented-row" data-setting="tabletLayout">
+              <button type="button" class="seg-btn is-active" data-value="side-by-side">👥 左右並排（並肩坐）</button>
+              <button type="button" class="seg-btn" data-value="face-to-face">🔄 面對面 180°（平放桌面對坐）</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="setting-group full-span">
+          <span class="setting-label">🎯 選擇對戰難度</span>
+          <div class="difficulty-grid" data-setting="difficulty">
+            <button type="button" class="diff-card-btn is-active" data-value="easy">
+              <span class="diff-card-title">🟢 簡單版</span>
+              <span class="diff-card-desc">僅常見元素（36 個）中英文與符號對照（例如：鋅 ⇄ Zn / Zinc）</span>
+            </button>
+            <button type="button" class="diff-card-btn" data-value="medium">
+              <span class="diff-card-title">🟡 中階版</span>
+              <span class="diff-card-desc">簡單版＋最核心精簡大字之常見原子特性、原子序與原子量</span>
+            </button>
+            <button type="button" class="diff-card-btn" data-value="hard">
+              <span class="diff-card-title">🔴 困難版</span>
+              <span class="diff-card-desc">簡單＋中階＋5 大特色族共同特性判斷與「3 同族＋1 不同族」找異類</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">⏱ 對戰總時間</span>
+          <div class="segmented-row" data-setting="duration">
+            <button type="button" class="seg-btn" data-value="60">60 秒</button>
+            <button type="button" class="seg-btn is-active" data-value="90">90 秒</button>
+            <button type="button" class="seg-btn" data-value="120">120 秒</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">⏳ 單題防卡關限時（逾時 0 分換題）</span>
+          <div class="segmented-row" data-setting="questionLimit">
+            <button type="button" class="seg-btn" data-value="5">5 秒</button>
+            <button type="button" class="seg-btn is-active" data-value="8">8 秒</button>
+            <button type="button" class="seg-btn" data-value="10">10 秒</button>
+            <button type="button" class="seg-btn" data-value="15">15 秒</button>
+          </div>
+        </div>
+
+        <div class="setting-group full-span">
+          <span class="setting-label">🏷 隊伍名稱（選填）</span>
+          <div class="team-input-row">
+            <input id="input-left-name" class="text-input" type="text" value="元素藍隊" maxlength="10" placeholder="左隊名稱">
+            <input id="input-right-name" class="text-input" type="text" value="元素橘隊" maxlength="10" placeholder="右隊名稱">
+          </div>
+        </div>
+      </div>
+
+      <div id="rules-summary" class="rules-summary"></div>
+
+      <button id="btn-start-match" class="primary-cta" type="button">🚀 開始對戰</button>
+    </div>
+  </div>
+
+  <!-- 暫停防偷看遮罩 -->
+  <div id="pause-modal" class="modal-overlay is-hidden">
+    <div class="modal-card" style="max-width: 460px; text-align: center;">
+      <h2 class="modal-title">⏸ 對戰已暫停</h2>
+      <p class="modal-subtitle">主計時與雙方單題倒數均已凍結</p>
+      <div class="modal-actions">
+        <button id="btn-resume" class="primary-cta" type="button" style="font-size: 1rem;">▶ 繼續對戰</button>
+        <button id="btn-pause-to-setup" class="secondary-cta" type="button">⚙ 返回設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 結算與錯題回顧視窗 -->
+  <div id="result-modal" class="modal-overlay is-hidden">
+    <div class="modal-card result-modal-card">
+      <h2 id="result-modal-title" class="modal-title">🏁 對戰結束！成績結算</h2>
+      <div id="winner-banner" class="winner-banner">🏆 元素藍隊 獲勝！</div>
+
+      <div class="stats-compare">
+        <div class="stat-card left-stat">
+          <div class="stat-card-header">
+            <strong id="res-left-name">元素藍隊</strong>
+            <span id="res-left-score" class="stat-score-big">0 分</span>
+          </div>
+          <div class="stat-metrics">
+            <div class="metric-item"><span id="res-left-correct" class="metric-val">0</span><span class="metric-lbl">答對</span></div>
+            <div class="metric-item"><span id="res-left-wrong" class="metric-val">0</span><span class="metric-lbl">答錯</span></div>
+            <div class="metric-item"><span id="res-left-timeout" class="metric-val">0</span><span class="metric-lbl">逾時</span></div>
+            <div class="metric-item"><span id="res-left-acc" class="metric-val">0%</span><span class="metric-lbl">正確率</span></div>
+          </div>
+        </div>
+
+        <div class="stat-card right-stat">
+          <div class="stat-card-header">
+            <strong id="res-right-name">元素橘隊</strong>
+            <span id="res-right-score" class="stat-score-big">0 分</span>
+          </div>
+          <div class="stat-metrics">
+            <div class="metric-item"><span id="res-right-correct" class="metric-val">0</span><span class="metric-lbl">答對</span></div>
+            <div class="metric-item"><span id="res-right-wrong" class="metric-val">0</span><span class="metric-lbl">答錯</span></div>
+            <div class="metric-item"><span id="res-right-timeout" class="metric-val">0</span><span class="metric-lbl">逾時</span></div>
+            <div class="metric-item"><span id="res-right-acc" class="metric-val">0%</span><span class="metric-lbl">正確率</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 講評切換列：兩隊錯誤元素總結（預設） / 逐題錯題明細 -->
+      <div class="review-header-bar">
+        <div class="review-tabs" role="tablist">
+          <button id="tab-elements" class="review-tab-btn is-active" type="button" data-tab="elements">🧪 兩隊錯誤元素總結（0 項）</button>
+          <button id="tab-details" class="review-tab-btn" type="button" data-tab="details">📝 逐題錯題明細（0 題）</button>
+        </div>
+        <div id="element-filter-bar" class="element-filter-bar">
+          <button type="button" class="filter-pill-btn is-active" data-filter="all">全部</button>
+          <button type="button" class="filter-pill-btn" data-filter="both">⚠️ 雙方皆錯</button>
+          <button id="filter-left-btn" type="button" class="filter-pill-btn" data-filter="left">元素藍隊</button>
+          <button id="filter-right-btn" type="button" class="filter-pill-btn" data-filter="right">元素橘隊</button>
+        </div>
+      </div>
+
+      <!-- 視圖 A：兩隊所有錯誤元素（與困難版族特性）總結 -->
+      <div id="wrong-elements-panel" class="review-panel">
+        <div id="wrong-elements-grid" class="wrong-elements-grid"></div>
+      </div>
+
+      <!-- 視圖 B：逐題錯題與逾時明細 -->
+      <div id="mistake-list" class="review-panel mistake-list is-hidden"></div>
+
+      <div class="modal-actions">
+        <button id="btn-rematch" class="primary-cta" type="button" style="font-size: 1.05rem;">🔄 再戰一局</button>
+        <button id="btn-result-setup" class="secondary-cta" type="button">⚙ 調整設定</button>
+      </div>
+    </div>
+  </div>
+  <script>
+(function (global) {
+  'use strict';
+
+  /**
+   * 台灣國中理化元素資料庫（v5）
+   * - 簡單版 (easy)：不調整，僅 36 個常見元素中英文與符號對照（例如：鋅 ⇄ Zn / Zinc）
+   * - 中階版 (medium)：36 個常見元素，加入最核心精簡大字的常見原子特性（14～18 字核心敘述）與原子序／原子量
+   * - 困難版 (hard)：簡單版＋中階版＋5 大鮮明特色族共同特性判斷（含條列族特性判斷與「3 同族＋1 不同族」找異類題型）
+   */
+  const ELEMENTS_DB = [
+    // === 常見元素（前 20 號）===
+    {
+      atomicNumber: 1, symbol: 'H', enName: 'Hydrogen', zhName: '氫',
+      atomicMass: 1, group: '1A（非金屬特例）', tier: 'common',
+      properties: '宇宙最多、最輕可燃氣體，燃燒生水'
+    },
+    {
+      atomicNumber: 2, symbol: 'He', enName: 'Helium', zhName: '氦',
+      atomicMass: 4, group: '8A 惰性氣體', tier: 'common',
+      properties: '次輕且不可燃，填氣球飛船最安全'
+    },
+    {
+      atomicNumber: 3, symbol: 'Li', enName: 'Lithium', zhName: '鋰',
+      atomicMass: 7, group: '1A 鹼金屬', tier: 'common',
+      properties: '最輕金屬，手機與電動車電池電極'
+    },
+    {
+      atomicNumber: 4, symbol: 'Be', enName: 'Beryllium', zhName: '鈹',
+      atomicMass: 9, group: '2A 鹼土金屬', tier: 'common',
+      properties: '質輕堅硬輕金屬，航太與 X 光視窗'
+    },
+    {
+      atomicNumber: 5, symbol: 'B', enName: 'Boron', zhName: '硼',
+      atomicMass: 11, group: '3A 硼族', tier: 'common',
+      properties: '類金屬，製耐熱玻璃與清潔劑原料'
+    },
+    {
+      atomicNumber: 6, symbol: 'C', enName: 'Carbon', zhName: '碳',
+      atomicMass: 12, group: '4A 碳族', tier: 'common',
+      properties: '有機物骨架，具鑽石與石墨異形體'
+    },
+    {
+      atomicNumber: 7, symbol: 'N', enName: 'Nitrogen', zhName: '氮',
+      atomicMass: 14, group: '5A 氮族', tier: 'common',
+      properties: '占空氣近五分之四，食品包裝防氧化'
+    },
+    {
+      atomicNumber: 8, symbol: 'O', enName: 'Oxygen', zhName: '氧',
+      atomicMass: 16, group: '6A 氧族', tier: 'common',
+      properties: '地殼含量最多，占空氣五分之一助燃'
+    },
+    {
+      atomicNumber: 9, symbol: 'F', enName: 'Fluorine', zhName: '氟',
+      atomicMass: 19, group: '7A 鹵素', tier: 'common',
+      properties: '活性最強非金屬毒氣，牙膏防蛀牙'
+    },
+    {
+      atomicNumber: 10, symbol: 'Ne', enName: 'Neon', zhName: '氖',
+      atomicMass: 20, group: '8A 惰性氣體', tier: 'common',
+      properties: '通電發紅橙光，經典霓虹燈填充氣'
+    },
+    {
+      atomicNumber: 11, symbol: 'Na', enName: 'Sodium', zhName: '鈉',
+      atomicMass: 23, group: '1A 鹼金屬', tier: 'common',
+      properties: '質軟存礦物油，遇水劇烈反應呈鹼性'
+    },
+    {
+      atomicNumber: 12, symbol: 'Mg', enName: 'Magnesium', zhName: '鎂',
+      atomicMass: 24, group: '2A 鹼土金屬', tier: 'common',
+      properties: '燃燒發強烈白光，仙女棒與葉綠素心'
+    },
+    {
+      atomicNumber: 13, symbol: 'Al', enName: 'Aluminum', zhName: '鋁',
+      atomicMass: 27, group: '3A 硼族', tier: 'common',
+      properties: '地殼最多金屬，緻密氧化膜防內部鏽'
+    },
+    {
+      atomicNumber: 14, symbol: 'Si', enName: 'Silicon', zhName: '矽',
+      atomicMass: 28, group: '4A 碳族', tier: 'common',
+      properties: '地殼第二多，半導體晶片與石英成分'
+    },
+    {
+      atomicNumber: 15, symbol: 'P', enName: 'Phosphorus', zhName: '磷',
+      atomicMass: 31, group: '5A 氮族', tier: 'common',
+      properties: '分白紅兩種，燃點低用於火柴盒側面'
+    },
+    {
+      atomicNumber: 16, symbol: 'S', enName: 'Sulfur', zhName: '硫',
+      atomicMass: 32, group: '6A 氧族', tier: 'common',
+      properties: '淡黃脆固體，產於火山口燃燒具臭味'
+    },
+    {
+      atomicNumber: 17, symbol: 'Cl', enName: 'Chlorine', zhName: '氯',
+      atomicMass: 35.5, group: '7A 鹵素', tier: 'common',
+      properties: '黃綠劇毒氣體，自來水殺菌與漂白劑'
+    },
+    {
+      atomicNumber: 18, symbol: 'Ar', enName: 'Argon', zhName: '氬',
+      atomicMass: 40, group: '8A 惰性氣體', tier: 'common',
+      properties: '空氣最多鈍氣，填白熾燈泡防燈絲鏽'
+    },
+    {
+      atomicNumber: 19, symbol: 'K', enName: 'Potassium', zhName: '鉀',
+      atomicMass: 39, group: '1A 鹼金屬', tier: 'common',
+      properties: '極活潑存礦物油，遇水劇烈冒紫紅焰'
+    },
+    {
+      atomicNumber: 20, symbol: 'Ca', enName: 'Calcium', zhName: '鈣',
+      atomicMass: 40, group: '2A 鹼土金屬', tier: 'common',
+      properties: '骨骼牙齒主金屬，石灰岩大理石成分'
+    },
+
+    // === 常見元素（國中理化必考常見金屬與非金屬 16 個）===
+    {
+      atomicNumber: 24, symbol: 'Cr', enName: 'Chromium', zhName: '鉻',
+      atomicMass: 52, group: '過渡元素', tier: 'common',
+      properties: '極堅硬銀白，電鍍水龍頭與製不鏽鋼'
+    },
+    {
+      atomicNumber: 25, symbol: 'Mn', enName: 'Manganese', zhName: '錳',
+      atomicMass: 55, group: '過渡元素', tier: 'common',
+      properties: '黑色二氧化物作雙氧水製氧催化劑'
+    },
+    {
+      atomicNumber: 26, symbol: 'Fe', enName: 'Iron', zhName: '鐵',
+      atomicMass: 56, group: '過渡元素', tier: 'common',
+      properties: '具強磁性工業骨幹，潮濕生紅褐疏鏽'
+    },
+    {
+      atomicNumber: 28, symbol: 'Ni', enName: 'Nickel', zhName: '鎳',
+      atomicMass: 59, group: '過渡元素', tier: 'common',
+      properties: '具磁性抗腐蝕，鑄硬幣與不鏽鋼電池'
+    },
+    {
+      atomicNumber: 29, symbol: 'Cu', enName: 'Copper', zhName: '銅',
+      atomicMass: 63.5, group: '過渡元素', tier: 'common',
+      properties: '紅棕色金屬，導電僅次於銀常用電線'
+    },
+    {
+      atomicNumber: 30, symbol: 'Zn', enName: 'Zinc', zhName: '鋅',
+      atomicMass: 65, group: '過渡元素', tier: 'common',
+      properties: '常鍍於鋼板表面防鏽，乾電池負極殼'
+    },
+    {
+      atomicNumber: 35, symbol: 'Br', enName: 'Bromine', zhName: '溴',
+      atomicMass: 80, group: '7A 鹵素', tier: 'common',
+      properties: '常溫唯一液態非金屬，暗紅棕易揮發'
+    },
+    {
+      atomicNumber: 47, symbol: 'Ag', enName: 'Silver', zhName: '銀',
+      atomicMass: 108, group: '過渡元素', tier: 'common',
+      properties: '金屬導電導熱最佳，遇硫化物易變黑'
+    },
+    {
+      atomicNumber: 50, symbol: 'Sn', enName: 'Tin', zhName: '錫',
+      atomicMass: 119, group: '4A 碳族', tier: 'common',
+      properties: '熔點低無毒，鍍罐頭（馬口鐵）與焊料'
+    },
+    {
+      atomicNumber: 53, symbol: 'I', enName: 'Iodine', zhName: '碘',
+      atomicMass: 127, group: '7A 鹵素', tier: 'common',
+      properties: '紫黑固體易昇華，溶液遇澱粉變藍黑'
+    },
+    {
+      atomicNumber: 56, symbol: 'Ba', enName: 'Barium', zhName: '鋇',
+      atomicMass: 137, group: '2A 鹼土金屬', tier: 'common',
+      properties: '硫酸鹽難溶阻 X 光，腸胃攝影顯影劑'
+    },
+    {
+      atomicNumber: 74, symbol: 'W', enName: 'Tungsten', zhName: '鎢',
+      atomicMass: 184, group: '過渡元素', tier: 'common',
+      properties: '金屬中熔點最高，白熾燈泡發光燈絲'
+    },
+    {
+      atomicNumber: 78, symbol: 'Pt', enName: 'Platinum', zhName: '鉑',
+      atomicMass: 195, group: '過渡元素', tier: 'common',
+      properties: '俗稱白金極穩定，汽車觸媒與惰電極'
+    },
+    {
+      atomicNumber: 79, symbol: 'Au', enName: 'Gold', zhName: '金',
+      atomicMass: 197, group: '過渡元素', tier: 'common',
+      properties: '黃色貴重元素，延展性居冠不易生鏽'
+    },
+    {
+      atomicNumber: 80, symbol: 'Hg', enName: 'Mercury', zhName: '汞',
+      atomicMass: 201, group: '過渡元素', tier: 'common',
+      properties: '常溫唯一液態金屬，俗稱水銀具毒性'
+    },
+    {
+      atomicNumber: 82, symbol: 'Pb', enName: 'Lead', zhName: '鉛',
+      atomicMass: 207, group: '4A 碳族', tier: 'common',
+      properties: '密度大質軟重金屬，蓄電池與防輻射'
+    },
+
+    // === 進階／不常見元素（14 個：僅於困難版加入，嚴禁考原子序與原子量）===
+    {
+      atomicNumber: 31, symbol: 'Ga', enName: 'Gallium', zhName: '鎵',
+      atomicMass: 70, group: '3A 硼族', tier: 'uncommon',
+      properties: '熔點約 30°C 掌心即融，LED 半導體'
+    },
+    {
+      atomicNumber: 33, symbol: 'As', enName: 'Arsenic', zhName: '砷',
+      atomicMass: 75, group: '5A 氮族', tier: 'uncommon',
+      properties: '劇毒類金屬，氧化物即俗稱「砒霜」'
+    },
+    {
+      atomicNumber: 34, symbol: 'Se', enName: 'Selenium', zhName: '硒',
+      atomicMass: 79, group: '6A 氧族', tier: 'uncommon',
+      properties: '具光電導效應，常用於影印機感光鼓'
+    },
+    {
+      atomicNumber: 36, symbol: 'Kr', enName: 'Krypton', zhName: '氪',
+      atomicMass: 84, group: '8A 惰性氣體', tier: 'uncommon',
+      properties: '無色惰性氣體，高速閃光燈與跑道燈'
+    },
+    {
+      atomicNumber: 37, symbol: 'Rb', enName: 'Rubidium', zhName: '銣',
+      atomicMass: 85, group: '1A 鹼金屬', tier: 'uncommon',
+      properties: '極活潑軟金屬，空氣自燃、製原子鐘'
+    },
+    {
+      atomicNumber: 38, symbol: 'Sr', enName: 'Strontium', zhName: '鍶',
+      atomicMass: 88, group: '2A 鹼土金屬', tier: 'uncommon',
+      properties: '焰色呈鮮豔深紅，紅色煙火與信號彈'
+    },
+    {
+      atomicNumber: 22, symbol: 'Ti', enName: 'Titanium', zhName: '鈦',
+      atomicMass: 48, group: '過渡元素', tier: 'uncommon',
+      properties: '質輕高強抗蝕，航太機身與人工關節'
+    },
+    {
+      atomicNumber: 27, symbol: 'Co', enName: 'Cobalt', zhName: '鈷',
+      atomicMass: 59, group: '過渡元素', tier: 'uncommon',
+      properties: '具強磁性，氯化試紙乾藍濕粉測水分'
+    },
+    {
+      atomicNumber: 54, symbol: 'Xe', enName: 'Xenon', zhName: '氙',
+      atomicMass: 131, group: '8A 惰性氣體', tier: 'uncommon',
+      properties: '較重鈍氣，高亮度汽車頭燈與放映燈'
+    },
+    {
+      atomicNumber: 55, symbol: 'Cs', enName: 'Cesium', zhName: '銫',
+      atomicMass: 133, group: '1A 鹼金屬', tier: 'uncommon',
+      properties: '金黃超活潑遇水爆，定義國際「秒」'
+    },
+    {
+      atomicNumber: 85, symbol: 'At', enName: 'Astatine', zhName: '砈',
+      atomicMass: 210, group: '7A 鹵素', tier: 'uncommon',
+      properties: '地殼最稀有天然放射性鹵素，半衰短'
+    },
+    {
+      atomicNumber: 86, symbol: 'Rn', enName: 'Radon', zhName: '氡',
+      atomicMass: 222, group: '8A 惰性氣體', tier: 'uncommon',
+      properties: '放射性無色重鈍氣，易積聚地下室'
+    },
+    {
+      atomicNumber: 88, symbol: 'Ra', enName: 'Radium', zhName: '鐳',
+      atomicMass: 226, group: '2A 鹼土金屬', tier: 'uncommon',
+      properties: '居禮夫婦發現強放射性，暗處發藍光'
+    },
+    {
+      atomicNumber: 92, symbol: 'U', enName: 'Uranium', zhName: '鈾',
+      atomicMass: 238, group: '錒系元素', tier: 'uncommon',
+      properties: '高密度放射性重金屬，核電廠主燃料'
+    }
+  ];
+
+  /**
+   * 困難版專屬：5 大鮮明特色族之共同特性資料庫
+   * 採「價電子與離子／化學活性／物理性質」結構化條列，文字精簡且絕不洩漏族名
+   */
+  const GROUP_PROPERTIES_DB = [
+    {
+      id: 'G_1A',
+      shortCode: '1A',
+      group: '1A 族（第 1 族／鹼金屬）',
+      matchGroup: '1A 鹼金屬',
+      enLabel: 'Alkali Metals',
+      membersNote: '鋰 Li、鈉 Na、鉀 K、銣 Rb、銫 Cs（不含非金屬氫 H）',
+      traits: [
+        '價電子數皆為 1，極易形成 +1 價陽離子',
+        '活性極大（強還原劑），須隔絕空氣、遇水劇烈呈強鹼',
+        '物理性質：質軟、密度極小、熔點與沸點低'
+      ],
+      shortTrait: '價電子1（+1價）／活性極大遇水強鹼／密度小、熔沸點低'
+    },
+    {
+      id: 'G_2A',
+      shortCode: '2A',
+      group: '2A 族（第 2 族／鹼土金屬）',
+      matchGroup: '2A 鹼土金屬',
+      enLabel: 'Alkaline Earth Metals',
+      membersNote: '鈹 Be、鎂 Mg、鈣 Ca、鍶 Sr、鋇 Ba、鐳 Ra',
+      traits: [
+        '價電子數皆為 2，易失電子形成 +2 價陽離子',
+        '活性次於第 1 族，遇水反應較溫和並呈鹼性',
+        '碳酸鹽多難溶於水，常見於地殼礦石與硬水'
+      ],
+      shortTrait: '價電子2（+2價）／遇水溫和呈鹼／碳酸鹽多難溶於水'
+    },
+    {
+      id: 'G_7A',
+      shortCode: '7A',
+      group: '7A 族（第 17 族／鹵素）',
+      matchGroup: '7A 鹵素',
+      enLabel: 'Halogens',
+      membersNote: '氟 F、氯 Cl、溴 Br、碘 I、砈 At',
+      traits: [
+        '價電子數皆為 7，極易得電子形成 -1 價陰離子',
+        '活性極強非金屬（強氧化劑），具毒性、易與金屬成鹽',
+        '常溫隨原子序增大，依序呈氣、液、固三態變化'
+      ],
+      shortTrait: '價電子7（-1價）／強氧化劑有毒成鹽／常溫呈氣液固三態'
+    },
+    {
+      id: 'G_8A',
+      shortCode: '8A',
+      group: '8A 族（第 18 族／惰性氣體）',
+      matchGroup: '8A 惰性氣體',
+      enLabel: 'Noble Gases',
+      membersNote: '氦 He、氖 Ne、氬 Ar、氪 Kr、氙 Xe、氡 Rn',
+      traits: [
+        '最外層電子全滿（八隅體／2e⁻），極不易得失電子',
+        '化學性質極度安定，幾乎不與其他元素反應',
+        '常溫皆為無色無味單原子氣體，常用作保護氣與霓虹燈'
+      ],
+      shortTrait: '最外層電子全滿／化性極安定不反應／無色單原子氣體'
+    },
+    {
+      id: 'G_TM',
+      shortCode: 'B族',
+      group: '過渡元素（第 3～12 族）',
+      matchGroup: '過渡元素',
+      enLabel: 'Transition Metals',
+      membersNote: '鐵 Fe、銅 Cu、鋅 Zn、銀 Ag、金 Au、汞 Hg、鎢 W 等',
+      traits: [
+        '位於週期表中央區域，成員全為金屬元素',
+        '具多種氧化價數，化合物常帶色彩並常作催化劑',
+        '密度大、熔沸點普遍偏高，導電導熱佳、適合製合金'
+      ],
+      shortTrait: '中央區全金屬／多變價數常作催化劑／高密度高熔沸點'
+    }
+  ];
+
+  // 難度定義中繼資料
+  const DIFFICULTY_META = {
+    easy: {
+      id: 'easy',
+      badge: '🟢 簡單版',
+      title: '簡單版｜常見元素中英文對照',
+      summary: '僅測驗 36 個常見元素的中英文與符號對照（例如：鋅 ⇄ Zn / Zinc），適合基礎暖身與符號熟記。'
+    },
+    medium: {
+      id: 'medium',
+      badge: '🟡 中階版',
+      title: '中階版｜加入精簡大字原子特性',
+      summary: '以 36 個常見元素為範圍，在中英文對照外，加入「最核心精簡大字之原子特性」與「原子序／原子量」綜合測驗。'
+    },
+    hard: {
+      id: 'hard',
+      badge: '🔴 困難版',
+      title: '困難版｜加入族共同特性與找異類',
+      summary: '包含簡單版＋中階版，並加入 5 大鮮明特色族（1A、2A、7A、8A、過渡元素）之「共同特性判斷」與「3 同族＋1 不同族」找異類挑戰！'
+    }
+  };
+
+  // 輔助工具函式
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function pickRandom(arr, count) {
+    return shuffleArray(arr).slice(0, count);
+  }
+
+  function formatEn(el) {
+    return el.symbol + ' / ' + el.enName;
+  }
+
+  function formatZhEn(el) {
+    return el.zhName + '（' + el.symbol + ' / ' + el.enName + '）';
+  }
+
+  const ALL_GROUPS = Array.from(new Set(ELEMENTS_DB.map(function (e) { return e.group; })));
+
+  // 各難度合法題型集合
+  const EASY_TYPES = ['zh_to_en', 'en_to_zh'];
+  const MEDIUM_EXTRA_TYPES = [
+    'prop_to_elem',
+    'elem_to_prop',
+    'num_to_elem',
+    'elem_to_num',
+    'elem_to_mass',
+    'mass_to_elem'
+  ];
+  const HARD_ELEM_GROUP_TYPES = ['elem_to_group'];
+  const HARD_GROUP_SHARED_TYPES = [
+    'group_prop_to_group',
+    'group_to_group_prop',
+    'group_odd_one_out',
+    'group_prop_to_elem'
+  ];
+  const COMMON_ONLY_TYPES = ['num_to_elem', 'elem_to_num', 'elem_to_mass', 'mass_to_elem'];
+
+  /**
+   * 依據目標元素與題型生成單一無歧義選擇題
+   */
+  function createQuestionForElement(target, pool, forcedType, difficulty) {
+    const mode = difficulty || 'medium';
+    let allowedTypes;
+
+    if (mode === 'easy') {
+      allowedTypes = EASY_TYPES.slice();
+    } else if (mode === 'medium') {
+      allowedTypes = target.tier === 'common'
+        ? EASY_TYPES.concat(MEDIUM_EXTRA_TYPES)
+        : EASY_TYPES.concat(['prop_to_elem', 'elem_to_prop']);
+    } else {
+      allowedTypes = target.tier === 'common'
+        ? EASY_TYPES.concat(MEDIUM_EXTRA_TYPES, HARD_ELEM_GROUP_TYPES)
+        : EASY_TYPES.concat(['prop_to_elem', 'elem_to_prop'], HARD_ELEM_GROUP_TYPES);
+    }
+
+    let qType = forcedType && allowedTypes.indexOf(forcedType) !== -1
+      ? forcedType
+      : allowedTypes[Math.floor(Math.random() * allowedTypes.length)];
+
+    // 雙重保險：嚴格攔截不常見元素考原子序／原子量
+    if (target.tier !== 'common' && COMMON_ONLY_TYPES.indexOf(qType) !== -1) {
+      qType = EASY_TYPES[Math.floor(Math.random() * EASY_TYPES.length)];
+    }
+
+    const others = pool.filter(function (e) { return e.symbol !== target.symbol; });
+    const commonOthers = ELEMENTS_DB.filter(function (e) {
+      return e.tier === 'common' && e.symbol !== target.symbol;
+    });
+
+    let promptTypeLabel = '';
+    let promptMain = '';
+    let promptSub = '';
+    let options = [];
+    let answerDisplay = '';
+
+    if (qType === 'zh_to_en') {
+      promptTypeLabel = '中文 ➔ 元素符號與英文';
+      promptMain = target.zhName;
+      promptSub = '選出對應的元素符號與英文全名';
+      const distractors = pickRandom(others, 3);
+      options = [target].concat(distractors).map(function (e) {
+        return {
+          label: e.symbol,
+          subLabel: e.enName,
+          isCorrect: e.symbol === target.symbol
+        };
+      });
+      answerDisplay = formatEn(target);
+    } else if (qType === 'en_to_zh') {
+      promptTypeLabel = '元素符號與英文 ➔ 中文';
+      promptMain = target.symbol;
+      promptSub = target.enName;
+      const distractors = pickRandom(others, 3);
+      options = [target].concat(distractors).map(function (e) {
+        return {
+          label: e.zhName,
+          subLabel: '',
+          isCorrect: e.symbol === target.symbol
+        };
+      });
+      answerDisplay = target.zhName;
+    } else if (qType === 'elem_to_group') {
+      promptTypeLabel = '元素 ➔ 第幾族';
+      promptMain = target.zhName;
+      promptSub = formatEn(target);
+      const otherGroups = ALL_GROUPS.filter(function (g) { return g !== target.group; });
+      const chosenGroups = pickRandom(otherGroups, 3);
+      options = [target.group].concat(chosenGroups).map(function (g) {
+        return {
+          label: g,
+          subLabel: '',
+          isCorrect: g === target.group
+        };
+      });
+      answerDisplay = target.group;
+    } else if (qType === 'prop_to_elem') {
+      promptTypeLabel = '原子特性 ➔ 對應元素';
+      promptMain = target.properties;
+      promptSub = '依據核心特性選出對應元素';
+      const distractors = pickRandom(others, 3);
+      options = [target].concat(distractors).map(function (e) {
+        return {
+          label: e.zhName,
+          subLabel: formatEn(e),
+          isCorrect: e.symbol === target.symbol
+        };
+      });
+      answerDisplay = formatZhEn(target);
+    } else if (qType === 'elem_to_prop') {
+      promptTypeLabel = '元素 ➔ 原子特性';
+      promptMain = target.zhName;
+      promptSub = formatEn(target);
+      const distractors = pickRandom(others, 3);
+      options = [target].concat(distractors).map(function (e) {
+        return {
+          label: e.properties,
+          subLabel: '',
+          isCorrect: e.symbol === target.symbol,
+          isLongText: true
+        };
+      });
+      answerDisplay = target.properties;
+    } else if (qType === 'num_to_elem') {
+      promptTypeLabel = '原子序 ➔ 對應元素';
+      promptMain = '原子序 ' + target.atomicNumber;
+      promptSub = '選出對應的中文與英文元素';
+      const sortedNearby = commonOthers.slice().sort(function (a, b) {
+        return Math.abs(a.atomicNumber - target.atomicNumber) - Math.abs(b.atomicNumber - target.atomicNumber);
+      });
+      const distractors = pickRandom(sortedNearby.slice(0, 10), 3);
+      options = [target].concat(distractors).map(function (e) {
+        return {
+          label: e.zhName,
+          subLabel: formatEn(e),
+          isCorrect: e.symbol === target.symbol
+        };
+      });
+      answerDisplay = formatZhEn(target);
+    } else if (qType === 'elem_to_num') {
+      promptTypeLabel = '元素 ➔ 原子序';
+      promptMain = target.zhName;
+      promptSub = formatEn(target);
+      const sortedNearby = commonOthers.slice().sort(function (a, b) {
+        return Math.abs(a.atomicNumber - target.atomicNumber) - Math.abs(b.atomicNumber - target.atomicNumber);
+      });
+      const distractors = pickRandom(sortedNearby.slice(0, 10), 3);
+      options = [target].concat(distractors).map(function (e) {
+        return {
+          label: String(e.atomicNumber),
+          subLabel: '號元素',
+          isCorrect: e.symbol === target.symbol
+        };
+      });
+      answerDisplay = '原子序 ' + target.atomicNumber;
+    } else if (qType === 'elem_to_mass') {
+      promptTypeLabel = '元素 ➔ 原子量';
+      promptMain = target.zhName;
+      promptSub = formatEn(target);
+      const diffMassOthers = commonOthers.filter(function (e) {
+        return e.atomicMass !== target.atomicMass;
+      });
+      const uniqueByMass = [];
+      const seenMass = {};
+      seenMass[String(target.atomicMass)] = true;
+      const sortedNearby = diffMassOthers.slice().sort(function (a, b) {
+        return Math.abs(a.atomicMass - target.atomicMass) - Math.abs(b.atomicMass - target.atomicMass);
+      });
+      for (let i = 0; i < sortedNearby.length; i++) {
+        const key = String(sortedNearby[i].atomicMass);
+        if (!seenMass[key]) {
+          seenMass[key] = true;
+          uniqueByMass.push(sortedNearby[i]);
+        }
+      }
+      const distractors = pickRandom(uniqueByMass.slice(0, 10), 3);
+      options = [target].concat(distractors).map(function (e) {
+        return {
+          label: String(e.atomicMass),
+          subLabel: '原子量',
+          isCorrect: e.symbol === target.symbol
+        };
+      });
+      answerDisplay = '原子量 ' + target.atomicMass;
+    } else if (qType === 'mass_to_elem') {
+      promptTypeLabel = '原子量 ➔ 對應元素';
+      promptMain = '原子量 ' + target.atomicMass;
+      promptSub = '選出對應的常見元素';
+      const diffMassOthers = commonOthers.filter(function (e) {
+        return e.atomicMass !== target.atomicMass;
+      });
+      const sortedNearby = diffMassOthers.slice().sort(function (a, b) {
+        return Math.abs(a.atomicMass - target.atomicMass) - Math.abs(b.atomicMass - target.atomicMass);
+      });
+      const distractors = pickRandom(sortedNearby.slice(0, 10), 3);
+      options = [target].concat(distractors).map(function (e) {
+        return {
+          label: e.zhName,
+          subLabel: formatEn(e),
+          isCorrect: e.symbol === target.symbol
+        };
+      });
+      answerDisplay = formatZhEn(target);
+    }
+
+    const baseInfo = target.tier === 'common'
+      ? '原子序 ' + target.atomicNumber + '｜原子量 ' + target.atomicMass + '｜' + target.group
+      : '進階元素｜' + target.group;
+
+    return {
+      uid: target.symbol + '_' + qType + '_' + Math.random().toString(36).slice(2, 8),
+      summaryKind: 'element',
+      summaryKey: target.symbol,
+      elementSymbol: target.symbol,
+      elementZh: target.zhName,
+      elementEn: target.enName,
+      elementAtomicNumber: target.atomicNumber,
+      elementAtomicMass: target.atomicMass,
+      elementGroup: target.group,
+      tier: target.tier,
+      qType: qType,
+      promptTypeLabel: promptTypeLabel,
+      promptMain: promptMain,
+      promptSub: promptSub,
+      promptTraits: null,
+      isPropPrompt: qType === 'prop_to_elem',
+      isOddOut: false,
+      answerDisplay: answerDisplay,
+      elementSummary: formatZhEn(target) + '（' + baseInfo + '）',
+      elementProperties: target.properties,
+      options: shuffleArray(options)
+    };
+  }
+
+  /**
+   * 困難版專屬：生成「5 大特色族共同特性」題目
+   * 支援四種高鑑別題型：
+   *  1. group_prop_to_group：條列族共同特性（價電子／化性／物性） ➔ 第幾族
+   *  2. group_to_group_prop：第幾族 ➔ 精簡大字族共同特性
+   *  3. group_odd_one_out  ：顯示第幾族＋族特性，選項為「3 同族 ＋ 1 不同族」，找出不同族！
+   *  4. group_prop_to_elem ：條列族共同特性 ➔ 選出同族代表元素（1 同族 ＋ 3 不同族）
+   */
+  function createGroupSharedPropertyQuestion(targetGroup, forcedType) {
+    let qType = forcedType && HARD_GROUP_SHARED_TYPES.indexOf(forcedType) !== -1
+      ? forcedType
+      : null;
+
+    if (!qType) {
+      // 權重：找不同族（35%）、族特性➔第幾族（30%）、第幾族➔族特性（20%）、族特性➔代表元素（15%）
+      const r = Math.random();
+      if (r < 0.35) qType = 'group_odd_one_out';
+      else if (r < 0.65) qType = 'group_prop_to_group';
+      else if (r < 0.85) qType = 'group_to_group_prop';
+      else qType = 'group_prop_to_elem';
+    }
+
+    const otherGroups = GROUP_PROPERTIES_DB.filter(function (g) { return g.id !== targetGroup.id; });
+    const fullTraitText = targetGroup.traits.join('；');
+
+    if (qType === 'group_prop_to_group') {
+      const distractors = pickRandom(otherGroups, 3);
+      const options = [targetGroup].concat(distractors).map(function (g) {
+        return {
+          label: g.group,
+          subLabel: g.enLabel,
+          isCorrect: g.id === targetGroup.id
+        };
+      });
+
+      return {
+        uid: targetGroup.id + '_' + qType + '_' + Math.random().toString(36).slice(2, 8),
+        summaryKind: 'group',
+        summaryKey: targetGroup.id,
+        elementSymbol: targetGroup.shortCode,
+        elementZh: targetGroup.group,
+        elementEn: targetGroup.enLabel,
+        elementAtomicNumber: 900 + GROUP_PROPERTIES_DB.indexOf(targetGroup),
+        elementAtomicMass: null,
+        elementGroup: '代表成員：' + targetGroup.membersNote,
+        tier: 'group',
+        qType: qType,
+        promptTypeLabel: '族共同特性 ➔ 第幾族',
+        promptMain: '',
+        promptSub: '判斷上述共同特性屬於哪一族',
+        promptTraits: targetGroup.traits.slice(),
+        isPropPrompt: false,
+        isOddOut: false,
+        answerDisplay: targetGroup.group,
+        elementSummary: targetGroup.group + '（' + targetGroup.membersNote + '）',
+        elementProperties: fullTraitText,
+        options: shuffleArray(options)
+      };
+    }
+
+    if (qType === 'group_to_group_prop') {
+      const distractors = pickRandom(otherGroups, 3);
+      const options = [targetGroup].concat(distractors).map(function (g) {
+        return {
+          label: g.shortTrait,
+          subLabel: '',
+          isCorrect: g.id === targetGroup.id,
+          isLongText: true
+        };
+      });
+
+      return {
+        uid: targetGroup.id + '_' + qType + '_' + Math.random().toString(36).slice(2, 8),
+        summaryKind: 'group',
+        summaryKey: targetGroup.id,
+        elementSymbol: targetGroup.shortCode,
+        elementZh: targetGroup.group,
+        elementEn: targetGroup.enLabel,
+        elementAtomicNumber: 900 + GROUP_PROPERTIES_DB.indexOf(targetGroup),
+        elementAtomicMass: null,
+        elementGroup: '代表成員：' + targetGroup.membersNote,
+        tier: 'group',
+        qType: qType,
+        promptTypeLabel: '第幾族 ➔ 族共同特性',
+        promptMain: targetGroup.group,
+        promptSub: targetGroup.enLabel,
+        promptTraits: null,
+        isPropPrompt: false,
+        isOddOut: false,
+        answerDisplay: targetGroup.shortTrait,
+        elementSummary: targetGroup.group + '（' + targetGroup.membersNote + '）',
+        elementProperties: fullTraitText,
+        options: shuffleArray(options)
+      };
+    }
+
+    if (qType === 'group_odd_one_out') {
+      // 3 個同族元素 ＋ 1 個不同族元素（異類＝正解），1A 族自動排除非金屬特例氫 H
+      const sameGroupPool = ELEMENTS_DB.filter(function (e) {
+        return e.group === targetGroup.matchGroup;
+      });
+      const diffGroupPool = ELEMENTS_DB.filter(function (e) {
+        if (e.group === targetGroup.matchGroup) return false;
+        if (targetGroup.matchGroup === '1A 鹼金屬' && e.symbol === 'H') return false;
+        return true;
+      });
+
+      const threeSame = pickRandom(sameGroupPool, 3);
+      const oneOdd = pickRandom(diffGroupPool, 1)[0];
+
+      const options = threeSame.map(function (e) {
+        return {
+          label: e.zhName,
+          subLabel: formatEn(e),
+          isCorrect: false
+        };
+      }).concat([{
+        label: oneOdd.zhName,
+        subLabel: formatEn(oneOdd),
+        isCorrect: true
+      }]);
+
+      return {
+        uid: targetGroup.id + '_odd_' + oneOdd.symbol + '_' + Math.random().toString(36).slice(2, 7),
+        summaryKind: 'group',
+        summaryKey: targetGroup.id,
+        elementSymbol: targetGroup.shortCode,
+        elementZh: targetGroup.group,
+        elementEn: targetGroup.enLabel,
+        elementAtomicNumber: 900 + GROUP_PROPERTIES_DB.indexOf(targetGroup),
+        elementAtomicMass: null,
+        elementGroup: '代表成員：' + targetGroup.membersNote,
+        tier: 'group',
+        qType: qType,
+        promptTypeLabel: '❌ 找出「不同族」元素',
+        promptMain: targetGroup.group,
+        promptSub: '下方 3 個同族，請選出唯一「不同族」者！',
+        promptTraits: targetGroup.traits.slice(),
+        isPropPrompt: false,
+        isOddOut: true,
+        answerDisplay: formatZhEn(oneOdd) + '（屬 ' + oneOdd.group + '，非 ' + targetGroup.matchGroup + '）',
+        elementSummary: targetGroup.group + '（' + targetGroup.membersNote + '）',
+        elementProperties: fullTraitText,
+        options: shuffleArray(options)
+      };
+    }
+
+    // group_prop_to_elem：由族共同特性選出屬於該族的代表元素（1 同族 ＋ 3 不同族）
+    const groupMembers = ELEMENTS_DB.filter(function (e) { return e.group === targetGroup.matchGroup; });
+    const targetElem = pickRandom(groupMembers, 1)[0];
+    const nonGroupMembers = ELEMENTS_DB.filter(function (e) {
+      if (e.group === targetGroup.matchGroup) return false;
+      if (targetGroup.matchGroup === '1A 鹼金屬' && e.symbol === 'H') return false;
+      return true;
+    });
+    const distractors = pickRandom(nonGroupMembers, 3);
+    const options = [targetElem].concat(distractors).map(function (e) {
+      return {
+        label: e.zhName,
+        subLabel: formatEn(e),
+        isCorrect: e.symbol === targetElem.symbol
+      };
+    });
+
+    const baseInfo = targetElem.tier === 'common'
+      ? '原子序 ' + targetElem.atomicNumber + '｜原子量 ' + targetElem.atomicMass + '｜' + targetElem.group
+      : '進階元素｜' + targetElem.group;
+
+    return {
+      uid: targetElem.symbol + '_' + qType + '_' + Math.random().toString(36).slice(2, 8),
+      summaryKind: 'element',
+      summaryKey: targetElem.symbol,
+      elementSymbol: targetElem.symbol,
+      elementZh: targetElem.zhName,
+      elementEn: targetElem.enName,
+      elementAtomicNumber: targetElem.atomicNumber,
+      elementAtomicMass: targetElem.atomicMass,
+      elementGroup: targetElem.group,
+      tier: targetElem.tier,
+      qType: qType,
+      promptTypeLabel: '族共同特性 ➔ 同族元素',
+      promptMain: '',
+      promptSub: '選出符合上述共同特性的代表元素',
+      promptTraits: targetGroup.traits.slice(),
+      isPropPrompt: false,
+      isOddOut: false,
+      answerDisplay: formatZhEn(targetElem) + '（' + targetGroup.group + '）',
+      elementSummary: formatZhEn(targetElem) + '（' + baseInfo + '）',
+      elementProperties: targetElem.properties + '｜同族：' + targetGroup.shortTrait,
+      options: shuffleArray(options)
+    };
+  }
+
+  /**
+   * 複製題目並將 4 個選項重新洗牌（讓兩隊選項位置各自獨立，防偷看）
+   */
+  function cloneQuestionWithShuffledOptions(q) {
+    return Object.assign({}, q, {
+      options: shuffleArray(q.options.map(function (o) { return Object.assign({}, o); }))
+    });
+  }
+
+  /**
+   * 建立本場比賽的雙隊題目佇列：
+   * 依 difficulty（'easy' | 'medium' | 'hard'）生成相同標準題池，再為兩隊分別獨立洗牌
+   */
+  function buildMatchDecks(difficulty, deckSize) {
+    const mode = (difficulty === 'easy' || difficulty === 'medium' || difficulty === 'hard')
+      ? difficulty
+      : 'easy';
+    const targetSize = deckSize || 70;
+    const commonPool = ELEMENTS_DB.filter(function (e) { return e.tier === 'common'; });
+    const fullPool = ELEMENTS_DB.slice();
+    const activePool = mode === 'hard' ? fullPool : commonPool;
+
+    const sharedMasterQuestions = [];
+    let cursorPool = shuffleArray(activePool);
+    let idx = 0;
+    let groupCursor = shuffleArray(GROUP_PROPERTIES_DB);
+    let gIdx = 0;
+
+    for (let i = 0; i < targetSize; i++) {
+      if (mode === 'easy') {
+        // 簡單版維持不變：36 常見元素均衡交替「中➔英符」與「英符➔中」
+        if (idx >= cursorPool.length) {
+          cursorPool = shuffleArray(commonPool);
+          idx = 0;
+        }
+        const el = cursorPool[idx++];
+        const forced = i % 2 === 0 ? 'zh_to_en' : 'en_to_zh';
+        sharedMasterQuestions.push(createQuestionForElement(el, commonPool, forced, 'easy'));
+      } else if (mode === 'medium') {
+        // 中階版：簡單版＋精簡大字常見原子特性（50% 特性、25% 原子序量、25% 中英對照）
+        if (idx >= cursorPool.length) {
+          cursorPool = shuffleArray(commonPool);
+          idx = 0;
+        }
+        const el = cursorPool[idx++];
+        const r = Math.random();
+        let forced;
+        if (r < 0.50) {
+          forced = Math.random() < 0.55 ? 'prop_to_elem' : 'elem_to_prop';
+        } else if (r < 0.75) {
+          const numTypes = ['num_to_elem', 'elem_to_num', 'elem_to_mass', 'mass_to_elem'];
+          forced = numTypes[Math.floor(Math.random() * numTypes.length)];
+        } else {
+          forced = Math.random() < 0.5 ? 'zh_to_en' : 'en_to_zh';
+        }
+        sharedMasterQuestions.push(createQuestionForElement(el, commonPool, forced, 'medium'));
+      } else {
+        // 困難版：簡單版＋中階版＋五大鮮明族共同特性判斷與找不同族（45% 族共同特性含找異類、10% 元素➔第幾族、30% 原子特性與數值、15% 中英對照）
+        const r = Math.random();
+        if (r < 0.45) {
+          if (gIdx >= groupCursor.length) {
+            groupCursor = shuffleArray(GROUP_PROPERTIES_DB);
+            gIdx = 0;
+          }
+          const grp = groupCursor[gIdx++];
+          sharedMasterQuestions.push(createGroupSharedPropertyQuestion(grp));
+        } else {
+          if (idx >= cursorPool.length) {
+            cursorPool = shuffleArray(fullPool);
+            idx = 0;
+          }
+          const el = cursorPool[idx++];
+          let forced = null;
+          if (r < 0.55) {
+            forced = 'elem_to_group';
+          } else if (r < 0.85) {
+            const subPool = el.tier === 'common'
+              ? ['prop_to_elem', 'elem_to_prop', 'prop_to_elem', 'num_to_elem', 'elem_to_num', 'elem_to_mass', 'mass_to_elem']
+              : ['prop_to_elem', 'elem_to_prop'];
+            forced = subPool[Math.floor(Math.random() * subPool.length)];
+          } else {
+            forced = Math.random() < 0.5 ? 'zh_to_en' : 'en_to_zh';
+          }
+          sharedMasterQuestions.push(createQuestionForElement(el, fullPool, forced, 'hard'));
+        }
+      }
+    }
+
+    const leftDeck = shuffleArray(sharedMasterQuestions).map(cloneQuestionWithShuffledOptions);
+    let rightDeck = shuffleArray(sharedMasterQuestions).map(cloneQuestionWithShuffledOptions);
+
+    if (rightDeck.length > 1 && rightDeck[0].uid === leftDeck[0].uid) {
+      const first = rightDeck.shift();
+      rightDeck.push(first);
+    }
+
+    return {
+      difficulty: mode,
+      sharedPoolSize: sharedMasterQuestions.length,
+      leftDeck: leftDeck,
+      rightDeck: rightDeck
+    };
+  }
+
+  /**
+   * 內建自動化品質檢測（完整驗證簡單版、中階版、困難版所有約束）
+   */
+  function runSelfTest() {
+    const errors = [];
+    ['easy', 'medium', 'hard'].forEach(function (mode) {
+      const decks = buildMatchDecks(mode, 150);
+      decks.leftDeck.forEach(function (q) {
+        if (mode === 'easy' && EASY_TYPES.indexOf(q.qType) === -1) {
+          errors.push('簡單版違規題型：' + q.qType);
+        }
+        if (mode === 'easy' && q.tier !== 'common') {
+          errors.push('簡單版出現非常見元素：' + q.elementSymbol);
+        }
+        if (mode === 'medium' && (HARD_ELEM_GROUP_TYPES.indexOf(q.qType) !== -1 || HARD_GROUP_SHARED_TYPES.indexOf(q.qType) !== -1)) {
+          errors.push('中階版出現困難版族題型：' + q.qType);
+        }
+        if (q.tier === 'uncommon' && COMMON_ONLY_TYPES.indexOf(q.qType) !== -1) {
+          errors.push('進階元素違規考原子序或原子量：' + q.elementSymbol + ' ' + q.qType);
+        }
+        if (q.options.length !== 4) {
+          errors.push('選項數量不為 4：' + q.uid);
+        }
+        const correctCount = q.options.filter(function (o) { return o.isCorrect; }).length;
+        if (correctCount !== 1) {
+          errors.push('正解數量不為 1：' + q.uid);
+        }
+        const labels = q.options.map(function (o) { return o.label + '|' + o.subLabel; });
+        if (new Set(labels).size !== 4) {
+          errors.push('選項重複：' + q.uid);
+        }
+      });
+    });
+
+    return {
+      passed: errors.length === 0,
+      commonCount: ELEMENTS_DB.filter(function (e) { return e.tier === 'common'; }).length,
+      uncommonCount: ELEMENTS_DB.filter(function (e) { return e.tier === 'uncommon'; }).length,
+      groupCount: GROUP_PROPERTIES_DB.length,
+      errors: errors
+    };
+  }
+
+  global.PeriodicData = {
+    ELEMENTS_DB: ELEMENTS_DB,
+    GROUP_PROPERTIES_DB: GROUP_PROPERTIES_DB,
+    DIFFICULTY_META: DIFFICULTY_META,
+    EASY_TYPES: EASY_TYPES,
+    COMMON_ONLY_TYPES: COMMON_ONLY_TYPES,
+    createQuestionForElement: createQuestionForElement,
+    createGroupSharedPropertyQuestion: createGroupSharedPropertyQuestion,
+    cloneQuestionWithShuffledOptions: cloneQuestionWithShuffledOptions,
+    buildMatchDecks: buildMatchDecks,
+    runSelfTest: runSelfTest
+  };
+})(window);
+
+
+(function (global) {
+  'use strict';
+
+  const SCORE_CORRECT = 10;
+  const SCORE_WRONG = -5;
+  const SCORE_MIN = 0;
+  const FEEDBACK_DELAY_MS = 680;
+
+  // ====== 零外部依賴離線音效合成器（Web Audio API） ======
+  const SoundFX = (function () {
+    let ctx = null;
+    let enabled = true;
+
+    function ensureCtx() {
+      if (!enabled) return null;
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!ctx) ctx = new AudioCtx();
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(function () {});
+      }
+      return ctx;
+    }
+
+    function tone(freq, duration, type, volume, startOffset) {
+      const c = ensureCtx();
+      if (!c) return;
+      const now = c.currentTime + (startOffset || 0);
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(volume || 0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    return {
+      isEnabled: function () { return enabled; },
+      toggle: function () { enabled = !enabled; return enabled; },
+      playCorrect: function () {
+        tone(587.33, 0.09, 'triangle', 0.14, 0);
+        tone(880, 0.16, 'triangle', 0.15, 0.07);
+      },
+      playWrong: function () {
+        tone(210, 0.14, 'sawtooth', 0.12, 0);
+        tone(155, 0.18, 'sawtooth', 0.11, 0.09);
+      },
+      playTimeout: function () {
+        tone(330, 0.1, 'square', 0.08, 0);
+        tone(262, 0.16, 'square', 0.08, 0.1);
+      },
+      playTick: function () {
+        tone(760, 0.05, 'sine', 0.08, 0);
+      },
+      playFinish: function () {
+        tone(523.25, 0.12, 'triangle', 0.15, 0);
+        tone(659.25, 0.12, 'triangle', 0.15, 0.11);
+        tone(783.99, 0.14, 'triangle', 0.16, 0.22);
+        tone(1046.5, 0.32, 'triangle', 0.18, 0.34);
+      }
+    };
+  })();
+
+  // ====== 遊戲設定與狀態 ======
+  const STORAGE_MODE_KEY = 'periodic_battle_display_mode';
+  const STORAGE_TABLET_LAYOUT_KEY = 'periodic_battle_tablet_layout';
+
+  function detectInitialDisplayMode() {
+    try {
+      const params = new URLSearchParams(global.location && global.location.search || '');
+      const urlMode = params.get('mode');
+      if (urlMode === 'bigscreen' || urlMode === 'tablet') return urlMode;
+    } catch (e) {}
+    try {
+      const saved = global.localStorage && global.localStorage.getItem(STORAGE_MODE_KEY);
+      if (saved === 'bigscreen' || saved === 'tablet') return saved;
+    } catch (e) {}
+    return (global.innerWidth && global.innerWidth <= 1180) ? 'tablet' : 'bigscreen';
+  }
+
+  function detectInitialTabletLayout() {
+    try {
+      const saved = global.localStorage && global.localStorage.getItem(STORAGE_TABLET_LAYOUT_KEY);
+      if (saved === 'side-by-side' || saved === 'face-to-face') return saved;
+    } catch (e) {}
+    return 'side-by-side';
+  }
+
+  const config = {
+    displayMode: detectInitialDisplayMode(), // 'bigscreen' | 'tablet'
+    tabletLayout: detectInitialTabletLayout(), // 'side-by-side' | 'face-to-face'
+    difficulty: 'easy', // 'easy' | 'medium' | 'hard'
+    duration: 90,
+    questionLimit: 8,
+    leftName: '元素藍隊',
+    rightName: '元素橘隊'
+  };
+
+  function createEmptyTeamState(side) {
+    return {
+      side: side,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      correct: 0,
+      wrong: 0,
+      timeout: 0,
+      deck: [],
+      deckIndex: 0,
+      currentQuestion: null,
+      locked: true,
+      qRemainingMs: config.questionLimit * 1000,
+      nextTimerId: null
+    };
+  }
+
+  const state = {
+    running: false,
+    paused: false,
+    mainRemainingMs: config.duration * 1000,
+    lastTickTime: 0,
+    lastWholeSecond: config.duration,
+    rafId: null,
+    mistakes: [],
+    wrongElementSummaries: [],
+    activeReviewTab: 'elements',
+    activeElementFilter: 'all',
+    teams: {
+      left: createEmptyTeamState('left'),
+      right: createEmptyTeamState('right')
+    }
+  };
+
+  // ====== DOM 參照 ======
+  const $ = function (id) { return document.getElementById(id); };
+  const dom = {
+    setupModal: $('setup-modal'),
+    pauseModal: $('pause-modal'),
+    resultModal: $('result-modal'),
+    resultModalTitle: $('result-modal-title'),
+    difficultyHudPill: $('difficulty-hud-pill'),
+    rulesSummary: $('rules-summary'),
+    mainTimerBox: $('main-timer-box'),
+    mainTimerValue: $('main-timer-value'),
+    btnModeToggle: $('btn-mode-toggle'),
+    btnTabletLayout: $('btn-tablet-layout'),
+    tabletLayoutSubpanel: $('tablet-layout-subpanel'),
+    btnPause: $('btn-pause'),
+    btnSound: $('btn-sound'),
+    btnFullscreen: $('btn-fullscreen'),
+    btnSetup: $('btn-setup'),
+    btnStartMatch: $('btn-start-match'),
+    btnResume: $('btn-resume'),
+    btnPauseToSetup: $('btn-pause-to-setup'),
+    btnRematch: $('btn-rematch'),
+    btnResultSetup: $('btn-result-setup'),
+    inputLeftName: $('input-left-name'),
+    inputRightName: $('input-right-name'),
+    winnerBanner: $('winner-banner'),
+    tabElements: $('tab-elements'),
+    tabDetails: $('tab-details'),
+    elementFilterBar: $('element-filter-bar'),
+    filterLeftBtn: $('filter-left-btn'),
+    filterRightBtn: $('filter-right-btn'),
+    wrongElementsPanel: $('wrong-elements-panel'),
+    wrongElementsGrid: $('wrong-elements-grid'),
+    mistakeList: $('mistake-list'),
+    teams: {
+      left: {
+        name: $('left-team-name'),
+        score: $('left-score'),
+        combo: $('left-combo'),
+        qCounter: $('left-q-counter'),
+        tierBadge: $('left-tier-badge'),
+        qTimerText: $('left-q-timer-text'),
+        qTimerFill: $('left-q-timer-fill'),
+        cardBody: $('left-card-body'),
+        promptType: $('left-prompt-type'),
+        promptMain: $('left-prompt-main'),
+        promptTraits: $('left-prompt-traits'),
+        promptSub: $('left-prompt-sub'),
+        feedback: $('left-feedback'),
+        options: $('left-options'),
+        resName: $('res-left-name'),
+        resScore: $('res-left-score'),
+        resCorrect: $('res-left-correct'),
+        resWrong: $('res-left-wrong'),
+        resTimeout: $('res-left-timeout'),
+        resAcc: $('res-left-acc')
+      },
+      right: {
+        name: $('right-team-name'),
+        score: $('right-score'),
+        combo: $('right-combo'),
+        qCounter: $('right-q-counter'),
+        tierBadge: $('right-tier-badge'),
+        qTimerText: $('right-q-timer-text'),
+        qTimerFill: $('right-q-timer-fill'),
+        cardBody: $('right-card-body'),
+        promptType: $('right-prompt-type'),
+        promptMain: $('right-prompt-main'),
+        promptTraits: $('right-prompt-traits'),
+        promptSub: $('right-prompt-sub'),
+        feedback: $('right-feedback'),
+        options: $('right-options'),
+        resName: $('res-right-name'),
+        resScore: $('res-right-score'),
+        resCorrect: $('res-right-correct'),
+        resWrong: $('res-right-wrong'),
+        resTimeout: $('res-right-timeout'),
+        resAcc: $('res-right-acc')
+      }
+    }
+  };
+
+  function applyDisplayMode() {
+    document.body.dataset.mode = config.displayMode;
+    document.body.dataset.tabletLayout = config.tabletLayout;
+
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(STORAGE_MODE_KEY, config.displayMode);
+        global.localStorage.setItem(STORAGE_TABLET_LAYOUT_KEY, config.tabletLayout);
+      }
+    } catch (e) {}
+
+    const isTablet = config.displayMode === 'tablet';
+    if (dom.btnModeToggle) {
+      dom.btnModeToggle.textContent = isTablet ? '📱 平板版' : '🖥️ 大屏版';
+      dom.btnModeToggle.title = isTablet ? '目前為平板使用版（點擊切換大屏版）' : '目前為大屏使用版（點擊切換平板版）';
+    }
+    if (dom.btnTabletLayout) {
+      dom.btnTabletLayout.classList.toggle('is-hidden', !isTablet);
+      dom.btnTabletLayout.textContent = config.tabletLayout === 'face-to-face' ? '🔄 面對面' : '👥 並排';
+    }
+    if (dom.tabletLayoutSubpanel) {
+      dom.tabletLayoutSubpanel.classList.toggle('is-hidden', !isTablet);
+    }
+
+    document.querySelectorAll('.mode-grid .mode-card-btn').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.value === config.displayMode);
+    });
+    document.querySelectorAll('[data-setting="tabletLayout"] .seg-btn').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.value === config.tabletLayout);
+    });
+
+    updateRulesPreview();
+  }
+
+  function updateRulesPreview() {
+    const meta = global.PeriodicData.DIFFICULTY_META[config.difficulty] || global.PeriodicData.DIFFICULTY_META.easy;
+    const modeDesc = config.displayMode === 'tablet'
+      ? ('📱 平板使用版（' + (config.tabletLayout === 'face-to-face' ? '面對面 180° 對坐' : '左右並排 2×2 觸控格') + '）')
+      : '🖥️ 大屏使用版（左右四欄對稱大螢幕觸控）';
+    dom.rulesSummary.innerHTML =
+      '<strong>使用版本：</strong>' + modeDesc + '<br>' +
+      '<strong>目前難度（' + meta.badge + '）：</strong>' + meta.summary + '<br>' +
+      '<strong>計分與規則：</strong>兩隊題庫相同但各自獨立洗牌；答對 <strong>+10 分</strong>、答錯 <strong>-5 分</strong>（最低維持 <strong>0 分</strong>），單題逾時記 <strong>0 分</strong>並強制換題。';
+  }
+
+  // ====== 清除所有排程與動畫幀 ======
+  function clearAllTimers() {
+    if (state.rafId !== null) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+    ['left', 'right'].forEach(function (side) {
+      const t = state.teams[side];
+      if (t.nextTimerId !== null) {
+        clearTimeout(t.nextTimerId);
+        t.nextTimerId = null;
+      }
+    });
+  }
+
+  // ====== HUD 更新 ======
+  function updateTeamHUD(side) {
+    const t = state.teams[side];
+    const d = dom.teams[side];
+    d.score.textContent = String(t.score);
+    if (t.combo >= 2) {
+      d.combo.textContent = '🔥 ' + t.combo + ' 連擊';
+      d.combo.classList.add('is-visible');
+    } else {
+      d.combo.classList.remove('is-visible');
+    }
+  }
+
+  function updateMainTimerUI() {
+    const sec = Math.max(0, Math.ceil(state.mainRemainingMs / 1000));
+    dom.mainTimerValue.textContent = String(sec);
+    if (sec <= 10 && state.running) {
+      dom.mainTimerBox.classList.add('is-danger');
+    } else {
+      dom.mainTimerBox.classList.remove('is-danger');
+    }
+    if (state.running && sec <= 5 && sec > 0 && sec !== state.lastWholeSecond) {
+      SoundFX.playTick();
+    }
+    state.lastWholeSecond = sec;
+  }
+
+  function updateQuestionTimerUI(side) {
+    const t = state.teams[side];
+    const d = dom.teams[side];
+    const limitMs = config.questionLimit * 1000;
+    const clamped = Math.max(0, t.qRemainingMs);
+    const pct = Math.max(0, Math.min(100, (clamped / limitMs) * 100));
+    d.qTimerText.textContent = (clamped / 1000).toFixed(1) + 's';
+    d.qTimerFill.style.width = pct.toFixed(1) + '%';
+    if (clamped <= 2500) {
+      d.qTimerFill.classList.add('is-urgent');
+    } else {
+      d.qTimerFill.classList.remove('is-urgent');
+    }
+  }
+
+  // ====== 載入各隊下一題 ======
+  function loadNextQuestion(side) {
+    const t = state.teams[side];
+    const d = dom.teams[side];
+
+    if (t.deckIndex >= t.deck.length) {
+      const reshuffled = t.deck.slice();
+      for (let i = reshuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = reshuffled[i];
+        reshuffled[i] = reshuffled[j];
+        reshuffled[j] = tmp;
+      }
+      t.deck = reshuffled.map(global.PeriodicData.cloneQuestionWithShuffledOptions);
+      t.deckIndex = 0;
+    }
+
+    const q = t.deck[t.deckIndex];
+    t.deckIndex += 1;
+    t.currentQuestion = q;
+    t.locked = false;
+    t.qRemainingMs = config.questionLimit * 1000;
+
+    const totalDone = t.correct + t.wrong + t.timeout + 1;
+    d.qCounter.textContent = '第 ' + totalDone + ' 題';
+
+    d.tierBadge.classList.remove('is-uncommon', 'is-group');
+    if (q.tier === 'group') {
+      d.tierBadge.textContent = q.isOddOut ? '找不同族' : '族共同特性';
+      d.tierBadge.classList.add('is-group');
+    } else if (q.tier === 'uncommon') {
+      d.tierBadge.textContent = '進階元素';
+      d.tierBadge.classList.add('is-uncommon');
+    } else {
+      d.tierBadge.textContent = '常見元素';
+    }
+
+    // 題卡視覺模式（一般大字 / 中階精簡大字特性 / 困難版條列族特性 / 找不同族警示框）
+    d.cardBody.classList.toggle('is-odd-card', Boolean(q.isOddOut));
+    d.promptType.textContent = q.promptTypeLabel;
+    d.promptType.classList.toggle('is-odd-out', Boolean(q.isOddOut));
+
+    d.promptMain.classList.remove('is-prop', 'is-group-title', 'is-hidden');
+    if (q.promptMain) {
+      d.promptMain.textContent = q.promptMain;
+      if (q.isPropPrompt) {
+        d.promptMain.classList.add('is-prop');
+      } else if (q.isOddOut || q.qType === 'group_to_group_prop') {
+        d.promptMain.classList.add('is-group-title');
+      }
+    } else {
+      d.promptMain.textContent = '';
+      d.promptMain.classList.add('is-hidden');
+    }
+
+    // 困難版條列族共同特性
+    d.promptTraits.innerHTML = '';
+    if (Array.isArray(q.promptTraits) && q.promptTraits.length > 0) {
+      q.promptTraits.forEach(function (line) {
+        const li = document.createElement('li');
+        li.textContent = line;
+        d.promptTraits.appendChild(li);
+      });
+      d.promptTraits.classList.remove('is-hidden');
+    } else {
+      d.promptTraits.classList.add('is-hidden');
+    }
+
+    d.promptSub.textContent = q.promptSub;
+    d.promptSub.classList.toggle('is-odd-hint', Boolean(q.isOddOut));
+
+    d.feedback.className = 'feedback-banner';
+    d.feedback.textContent = q.isOddOut ? '選出唯一「不同族」的元素' : '請選出正確答案';
+
+    d.options.innerHTML = '';
+    q.options.forEach(function (opt, idx) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-btn';
+      btn.dataset.index = String(idx);
+
+      const lbl = document.createElement('span');
+      lbl.className = 'opt-label' + (opt.isLongText ? ' is-long' : '');
+      lbl.textContent = opt.label;
+      btn.appendChild(lbl);
+
+      if (opt.subLabel) {
+        const sub = document.createElement('span');
+        sub.className = 'opt-sub';
+        sub.textContent = opt.subLabel;
+        btn.appendChild(sub);
+      }
+
+      btn.addEventListener('pointerdown', function (ev) {
+        if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+        ev.preventDefault();
+        handleAnswer(side, idx);
+      });
+
+      d.options.appendChild(btn);
+    });
+
+    updateQuestionTimerUI(side);
+  }
+
+  // ====== 錯題／逾時紀錄 ======
+  function recordMistake(side, q, reason) {
+    const promptDisplay = q.promptMain
+      ? q.promptMain
+      : (Array.isArray(q.promptTraits) ? q.promptTraits.join('／') : '');
+
+    state.mistakes.push({
+      side: side,
+      teamName: side === 'left' ? config.leftName : config.rightName,
+      reason: reason,
+      summaryKind: q.summaryKind || 'element',
+      summaryKey: q.summaryKey || q.elementSymbol,
+      elementSymbol: q.elementSymbol,
+      elementZh: q.elementZh,
+      elementEn: q.elementEn,
+      elementAtomicNumber: q.elementAtomicNumber,
+      elementAtomicMass: q.elementAtomicMass,
+      elementGroup: q.elementGroup,
+      tier: q.tier,
+      qType: q.qType,
+      promptType: q.promptTypeLabel,
+      promptMain: promptDisplay,
+      answerDisplay: q.answerDisplay,
+      elementSummary: q.elementSummary,
+      elementProperties: q.elementProperties
+    });
+  }
+
+  // ====== 彙整兩隊所有錯誤元素（與困難版族別）總結 ======
+  function buildWrongElementsSummary() {
+    const map = {};
+
+    state.mistakes.forEach(function (m) {
+      const key = m.summaryKey || m.elementSymbol;
+      if (!map[key]) {
+        map[key] = {
+          summaryKind: m.summaryKind || 'element',
+          symbol: m.elementSymbol,
+          zhName: m.elementZh,
+          enName: m.elementEn,
+          atomicNumber: m.elementAtomicNumber,
+          atomicMass: m.elementAtomicMass,
+          group: m.elementGroup,
+          tier: m.tier,
+          properties: m.elementProperties,
+          leftWrong: 0,
+          leftTimeout: 0,
+          rightWrong: 0,
+          rightTimeout: 0,
+          totalCount: 0,
+          weakTypes: []
+        };
+      }
+      const entry = map[key];
+      entry.totalCount += 1;
+      if (m.side === 'left') {
+        if (m.reason === 'timeout') entry.leftTimeout += 1;
+        else entry.leftWrong += 1;
+      } else {
+        if (m.reason === 'timeout') entry.rightTimeout += 1;
+        else entry.rightWrong += 1;
+      }
+      if (entry.weakTypes.indexOf(m.promptType) === -1) {
+        entry.weakTypes.push(m.promptType);
+      }
+    });
+
+    const list = Object.keys(map).map(function (k) {
+      const item = map[k];
+      item.leftTotal = item.leftWrong + item.leftTimeout;
+      item.rightTotal = item.rightWrong + item.rightTimeout;
+      item.bothWrong = item.leftTotal > 0 && item.rightTotal > 0;
+      return item;
+    });
+
+    list.sort(function (a, b) {
+      if (a.bothWrong !== b.bothWrong) return a.bothWrong ? -1 : 1;
+      if (b.totalCount !== a.totalCount) return b.totalCount - a.totalCount;
+      return (a.atomicNumber || 0) - (b.atomicNumber || 0);
+    });
+
+    return list;
+  }
+
+  // ====== 渲染兩隊錯誤元素總結卡片 ======
+  function renderWrongElementsSummary() {
+    const grid = dom.wrongElementsGrid;
+    grid.innerHTML = '';
+
+    const allItems = state.wrongElementSummaries;
+    const filter = state.activeElementFilter;
+
+    const filtered = allItems.filter(function (item) {
+      if (filter === 'both') return item.bothWrong;
+      if (filter === 'left') return item.leftTotal > 0;
+      if (filter === 'right') return item.rightTotal > 0;
+      return true;
+    });
+
+    if (allItems.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state-box';
+      empty.textContent = '🎉 太厲害了！本場兩隊完全零錯誤、零逾時！';
+      grid.appendChild(empty);
+      return;
+    }
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state-box';
+      empty.style.color = '#cbd5e1';
+      empty.textContent = '此篩選條件下沒有錯誤項目。';
+      grid.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(function (item) {
+      const isGroupCard = item.summaryKind === 'group';
+      const card = document.createElement('article');
+      card.className = 'elem-summary-card' + (item.bothWrong ? ' is-both-wrong' : '');
+
+      const top = document.createElement('div');
+      top.className = 'elem-card-top';
+
+      const identity = document.createElement('div');
+      identity.className = 'elem-identity';
+
+      const symBox = document.createElement('div');
+      symBox.className = 'elem-symbol-box' + (isGroupCard ? ' is-group-box' : '');
+      const symTxt = document.createElement('span');
+      symTxt.className = 'elem-symbol-text';
+      symTxt.textContent = item.symbol;
+      symBox.appendChild(symTxt);
+
+      if (!isGroupCard && item.tier === 'common') {
+        const numMini = document.createElement('span');
+        numMini.className = 'elem-num-mini';
+        numMini.textContent = '#' + item.atomicNumber;
+        symBox.appendChild(numMini);
+      }
+
+      const nameBlock = document.createElement('div');
+      nameBlock.className = 'elem-name-block';
+      const zhTitle = document.createElement('span');
+      zhTitle.className = 'elem-zh-title';
+      zhTitle.textContent = item.zhName;
+      const enSub = document.createElement('span');
+      enSub.className = 'elem-en-sub';
+      enSub.textContent = isGroupCard ? item.enName : (item.symbol + ' / ' + item.enName);
+      nameBlock.appendChild(zhTitle);
+      nameBlock.appendChild(enSub);
+
+      identity.appendChild(symBox);
+      identity.appendChild(nameBlock);
+
+      const badges = document.createElement('div');
+      badges.className = 'elem-count-badges';
+
+      if (item.bothWrong) {
+        const bothTag = document.createElement('span');
+        bothTag.className = 'm-tag both';
+        bothTag.textContent = '⚠️ 雙方皆錯';
+        badges.appendChild(bothTag);
+      }
+
+      if (item.leftTotal > 0) {
+        const lTag = document.createElement('span');
+        lTag.className = 'm-tag left';
+        lTag.textContent = config.leftName + ' ×' + item.leftTotal;
+        badges.appendChild(lTag);
+      }
+
+      if (item.rightTotal > 0) {
+        const rTag = document.createElement('span');
+        rTag.className = 'm-tag right';
+        rTag.textContent = config.rightName + ' ×' + item.rightTotal;
+        badges.appendChild(rTag);
+      }
+
+      if (isGroupCard) {
+        const gTag = document.createElement('span');
+        gTag.className = 'm-tag tier-group';
+        gTag.textContent = '族共同特性';
+        badges.appendChild(gTag);
+      } else if (item.tier === 'uncommon') {
+        const uTag = document.createElement('span');
+        uTag.className = 'm-tag tier-uncommon';
+        uTag.textContent = '進階';
+        badges.appendChild(uTag);
+      }
+
+      top.appendChild(identity);
+      top.appendChild(badges);
+      card.appendChild(top);
+
+      const factsRow = document.createElement('div');
+      factsRow.className = 'elem-facts-row';
+
+      if (isGroupCard) {
+        const chipMembers = document.createElement('span');
+        chipMembers.className = 'fact-chip';
+        chipMembers.textContent = item.group;
+        factsRow.appendChild(chipMembers);
+      } else {
+        if (config.difficulty !== 'easy' && item.tier === 'common') {
+          const chipNum = document.createElement('span');
+          chipNum.className = 'fact-chip';
+          chipNum.textContent = '原子序 ' + item.atomicNumber;
+          factsRow.appendChild(chipNum);
+
+          const chipMass = document.createElement('span');
+          chipMass.className = 'fact-chip';
+          chipMass.textContent = '原子量 ' + item.atomicMass;
+          factsRow.appendChild(chipMass);
+        }
+        const chipGroup = document.createElement('span');
+        chipGroup.className = 'fact-chip';
+        chipGroup.textContent = '族別：' + item.group;
+        factsRow.appendChild(chipGroup);
+      }
+
+      card.appendChild(factsRow);
+
+      const propText = document.createElement('div');
+      propText.className = 'elem-prop-text';
+      propText.textContent = (isGroupCard ? '共同特性：' : '核心特性：') + item.properties;
+      card.appendChild(propText);
+
+      const weakRow = document.createElement('div');
+      weakRow.className = 'elem-weak-types';
+      weakRow.textContent = '失誤題型：' + item.weakTypes.join('、');
+      card.appendChild(weakRow);
+
+      grid.appendChild(card);
+    });
+  }
+
+  function switchReviewTab(tabName) {
+    state.activeReviewTab = tabName;
+    const isElements = tabName === 'elements';
+    dom.tabElements.classList.toggle('is-active', isElements);
+    dom.tabDetails.classList.toggle('is-active', !isElements);
+    dom.wrongElementsPanel.classList.toggle('is-hidden', !isElements);
+    dom.elementFilterBar.classList.toggle('is-hidden', !isElements);
+    dom.mistakeList.classList.toggle('is-hidden', isElements);
+  }
+
+  // ====== 單隊作答處理 ======
+  function handleAnswer(side, optionIndex) {
+    if (!state.running || state.paused) return;
+    const t = state.teams[side];
+    if (t.locked || !t.currentQuestion) return;
+
+    t.locked = true;
+    const q = t.currentQuestion;
+    const chosen = q.options[optionIndex];
+    const d = dom.teams[side];
+    const buttons = d.options.querySelectorAll('.opt-btn');
+
+    buttons.forEach(function (btn, i) {
+      btn.classList.add('is-locked');
+      if (q.options[i].isCorrect) {
+        btn.classList.add(i === optionIndex ? 'is-correct' : 'is-reveal');
+      } else if (i === optionIndex) {
+        btn.classList.add('is-wrong');
+      }
+    });
+
+    if (chosen.isCorrect) {
+      t.score += SCORE_CORRECT;
+      t.combo += 1;
+      if (t.combo > t.maxCombo) t.maxCombo = t.combo;
+      t.correct += 1;
+      d.feedback.className = 'feedback-banner is-correct';
+      d.feedback.textContent = '✅ 答對！+' + SCORE_CORRECT + ' 分';
+      SoundFX.playCorrect();
+    } else {
+      t.score = Math.max(SCORE_MIN, t.score + SCORE_WRONG);
+      t.combo = 0;
+      t.wrong += 1;
+      d.feedback.className = 'feedback-banner is-wrong';
+      d.feedback.textContent = '❌ 答錯 ' + SCORE_WRONG + ' 分｜正解：' + q.answerDisplay;
+      recordMistake(side, q, 'wrong');
+      SoundFX.playWrong();
+    }
+
+    updateTeamHUD(side);
+    scheduleTeamNextQuestion(side);
+  }
+
+  function handleQuestionTimeout(side) {
+    if (!state.running || state.paused) return;
+    const t = state.teams[side];
+    if (t.locked || !t.currentQuestion) return;
+
+    t.locked = true;
+    t.combo = 0;
+    t.timeout += 1;
+    const q = t.currentQuestion;
+    const d = dom.teams[side];
+    const buttons = d.options.querySelectorAll('.opt-btn');
+
+    buttons.forEach(function (btn, i) {
+      btn.classList.add('is-locked');
+      if (q.options[i].isCorrect) {
+        btn.classList.add('is-reveal');
+      }
+    });
+
+    d.feedback.className = 'feedback-banner is-timeout';
+    d.feedback.textContent = '⏱ 逾時 0 分換題｜正解：' + q.answerDisplay;
+    recordMistake(side, q, 'timeout');
+    updateTeamHUD(side);
+    SoundFX.playTimeout();
+
+    scheduleTeamNextQuestion(side);
+  }
+
+  function scheduleTeamNextQuestion(side) {
+    const t = state.teams[side];
+    if (t.nextTimerId !== null) clearTimeout(t.nextTimerId);
+    t.nextTimerId = setTimeout(function () {
+      t.nextTimerId = null;
+      if (state.running && !state.paused) {
+        loadNextQuestion(side);
+      }
+    }, FEEDBACK_DELAY_MS);
+  }
+
+  function gameLoop() {
+    if (!state.running || state.paused) return;
+
+    const now = Date.now();
+    const delta = Math.min(200, now - state.lastTickTime);
+    state.lastTickTime = now;
+
+    state.mainRemainingMs -= delta;
+    updateMainTimerUI();
+
+    if (state.mainRemainingMs <= 0) {
+      finishMatch();
+      return;
+    }
+
+    ['left', 'right'].forEach(function (side) {
+      const t = state.teams[side];
+      if (!t.locked) {
+        t.qRemainingMs -= delta;
+        updateQuestionTimerUI(side);
+        if (t.qRemainingMs <= 0) {
+          handleQuestionTimeout(side);
+        }
+      }
+    });
+
+    state.rafId = requestAnimationFrame(gameLoop);
+  }
+
+  function startMatch() {
+    clearAllTimers();
+
+    config.leftName = (dom.inputLeftName.value || '').trim() || '元素藍隊';
+    config.rightName = (dom.inputRightName.value || '').trim() || '元素橘隊';
+
+    dom.teams.left.name.textContent = config.leftName;
+    dom.teams.right.name.textContent = config.rightName;
+
+    const meta = global.PeriodicData.DIFFICULTY_META[config.difficulty] || global.PeriodicData.DIFFICULTY_META.easy;
+    dom.difficultyHudPill.textContent = meta.badge;
+
+    const decks = global.PeriodicData.buildMatchDecks(config.difficulty, 70);
+
+    state.running = true;
+    state.paused = false;
+    state.mainRemainingMs = config.duration * 1000;
+    state.lastWholeSecond = config.duration;
+    state.mistakes = [];
+    state.wrongElementSummaries = [];
+    state.activeReviewTab = 'elements';
+    state.activeElementFilter = 'all';
+
+    state.teams.left = createEmptyTeamState('left');
+    state.teams.right = createEmptyTeamState('right');
+    state.teams.left.deck = decks.leftDeck;
+    state.teams.right.deck = decks.rightDeck;
+
+    dom.setupModal.classList.add('is-hidden');
+    dom.pauseModal.classList.add('is-hidden');
+    dom.resultModal.classList.add('is-hidden');
+
+    updateTeamHUD('left');
+    updateTeamHUD('right');
+    updateMainTimerUI();
+
+    loadNextQuestion('left');
+    loadNextQuestion('right');
+
+    state.lastTickTime = Date.now();
+    state.rafId = requestAnimationFrame(gameLoop);
+  }
+
+  function pauseMatch() {
+    if (!state.running || state.paused) return;
+    state.paused = true;
+    clearAllTimers();
+    dom.pauseModal.classList.remove('is-hidden');
+  }
+
+  function resumeMatch() {
+    if (!state.running || !state.paused) return;
+    state.paused = false;
+    dom.pauseModal.classList.add('is-hidden');
+
+    ['left', 'right'].forEach(function (side) {
+      if (state.teams[side].locked) {
+        loadNextQuestion(side);
+      }
+    });
+
+    state.lastTickTime = Date.now();
+    state.rafId = requestAnimationFrame(gameLoop);
+  }
+
+  function finishMatch() {
+    state.running = false;
+    state.paused = false;
+    clearAllTimers();
+    SoundFX.playFinish();
+
+    ['left', 'right'].forEach(function (side) {
+      state.teams[side].locked = true;
+      dom.teams[side].options.querySelectorAll('.opt-btn').forEach(function (b) {
+        b.classList.add('is-locked');
+      });
+    });
+
+    const meta = global.PeriodicData.DIFFICULTY_META[config.difficulty] || global.PeriodicData.DIFFICULTY_META.easy;
+    dom.resultModalTitle.textContent = '🏁 對戰結束！成績結算（' + meta.badge + '）';
+
+    const L = state.teams.left;
+    const R = state.teams.right;
+
+    if (L.score > R.score) {
+      dom.winnerBanner.textContent = '🏆 ' + config.leftName + ' 獲勝！（' + L.score + ' : ' + R.score + '）';
+    } else if (R.score > L.score) {
+      dom.winnerBanner.textContent = '🏆 ' + config.rightName + ' 獲勝！（' + L.score + ' : ' + R.score + '）';
+    } else {
+      dom.winnerBanner.textContent = '🤝 勢均力敵！雙方平手（' + L.score + ' : ' + R.score + '）';
+    }
+
+    ['left', 'right'].forEach(function (side) {
+      const t = state.teams[side];
+      const d = dom.teams[side];
+      const answered = t.correct + t.wrong + t.timeout;
+      const acc = answered > 0 ? Math.round((t.correct / answered) * 100) : 0;
+      d.resName.textContent = side === 'left' ? config.leftName : config.rightName;
+      d.resScore.textContent = t.score + ' 分';
+      d.resCorrect.textContent = String(t.correct);
+      d.resWrong.textContent = String(t.wrong);
+      d.resTimeout.textContent = String(t.timeout);
+      d.resAcc.textContent = acc + '%';
+    });
+
+    state.wrongElementSummaries = buildWrongElementsSummary();
+    state.activeElementFilter = 'all';
+
+    dom.filterLeftBtn.textContent = config.leftName + '錯誤';
+    dom.filterRightBtn.textContent = config.rightName + '錯誤';
+    dom.elementFilterBar.querySelectorAll('.filter-pill-btn').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.filter === 'all');
+    });
+
+    const unitLabel = config.difficulty === 'hard' ? ' 項' : ' 種';
+    dom.tabElements.textContent = '🧪 兩隊錯誤元素總結（' + state.wrongElementSummaries.length + unitLabel + '）';
+    dom.tabDetails.textContent = '📝 逐題錯題明細（' + state.mistakes.length + ' 題）';
+
+    renderWrongElementsSummary();
+    switchReviewTab('elements');
+
+    dom.mistakeList.innerHTML = '';
+    if (state.mistakes.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'mistake-row';
+      empty.style.textAlign = 'center';
+      empty.style.color = '#86efac';
+      empty.textContent = '🎉 太厲害了！本場雙方零失誤且零逾時！';
+      dom.mistakeList.appendChild(empty);
+    } else {
+      state.mistakes.forEach(function (m) {
+        const row = document.createElement('div');
+        row.className = 'mistake-row';
+
+        const tags = document.createElement('span');
+        tags.className = 'mistake-tags';
+
+        const teamTag = document.createElement('span');
+        teamTag.className = 'm-tag ' + m.side;
+        teamTag.textContent = m.teamName;
+        tags.appendChild(teamTag);
+
+        if (m.reason === 'timeout') {
+          const toTag = document.createElement('span');
+          toTag.className = 'm-tag timeout';
+          toTag.textContent = '逾時';
+          tags.appendChild(toTag);
+        }
+
+        const headline = document.createElement('div');
+        headline.appendChild(tags);
+        const strong = document.createElement('strong');
+        strong.textContent = '【' + m.promptType + '】' + m.promptMain + '  ➔  正解：' + m.answerDisplay;
+        headline.appendChild(strong);
+
+        const detail = document.createElement('div');
+        detail.style.color = '#94a3b8';
+        detail.style.marginTop = '3px';
+        detail.textContent = m.elementSummary + '｜特性：' + m.elementProperties;
+
+        row.appendChild(headline);
+        row.appendChild(detail);
+        dom.mistakeList.appendChild(row);
+      });
+    }
+
+    dom.resultModal.classList.remove('is-hidden');
+  }
+
+  function initControls() {
+    document.querySelectorAll('.mode-grid').forEach(function (group) {
+      group.querySelectorAll('.mode-card-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          config.displayMode = btn.dataset.value;
+          applyDisplayMode();
+        });
+      });
+    });
+
+    if (dom.btnModeToggle) {
+      dom.btnModeToggle.addEventListener('click', function () {
+        config.displayMode = config.displayMode === 'bigscreen' ? 'tablet' : 'bigscreen';
+        applyDisplayMode();
+      });
+    }
+
+    if (dom.btnTabletLayout) {
+      dom.btnTabletLayout.addEventListener('click', function () {
+        config.tabletLayout = config.tabletLayout === 'side-by-side' ? 'face-to-face' : 'side-by-side';
+        applyDisplayMode();
+      });
+    }
+
+    document.querySelectorAll('.difficulty-grid').forEach(function (group) {
+      group.querySelectorAll('.diff-card-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          group.querySelectorAll('.diff-card-btn').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          config.difficulty = btn.dataset.value;
+          updateRulesPreview();
+        });
+      });
+    });
+
+    document.querySelectorAll('.segmented-row').forEach(function (group) {
+      const key = group.dataset.setting;
+      group.querySelectorAll('.seg-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          group.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          if (key === 'tabletLayout') {
+            config.tabletLayout = btn.dataset.value;
+            applyDisplayMode();
+          } else {
+            config[key] = Number(btn.dataset.value);
+          }
+        });
+      });
+    });
+
+    dom.tabElements.addEventListener('click', function () { switchReviewTab('elements'); });
+    dom.tabDetails.addEventListener('click', function () { switchReviewTab('details'); });
+
+    dom.elementFilterBar.querySelectorAll('.filter-pill-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        dom.elementFilterBar.querySelectorAll('.filter-pill-btn').forEach(function (b) {
+          b.classList.remove('is-active');
+        });
+        btn.classList.add('is-active');
+        state.activeElementFilter = btn.dataset.filter;
+        renderWrongElementsSummary();
+      });
+    });
+
+    dom.btnStartMatch.addEventListener('click', startMatch);
+    dom.btnRematch.addEventListener('click', startMatch);
+
+    dom.btnPause.addEventListener('click', function () {
+      if (state.running && !state.paused) pauseMatch();
+    });
+
+    dom.btnResume.addEventListener('click', resumeMatch);
+
+    function openSetup() {
+      state.running = false;
+      state.paused = false;
+      clearAllTimers();
+      dom.pauseModal.classList.add('is-hidden');
+      dom.resultModal.classList.add('is-hidden');
+      dom.setupModal.classList.remove('is-hidden');
+      updateRulesPreview();
+    }
+
+    dom.btnSetup.addEventListener('click', openSetup);
+    dom.btnPauseToSetup.addEventListener('click', openSetup);
+    dom.btnResultSetup.addEventListener('click', openSetup);
+
+    dom.btnSound.addEventListener('click', function () {
+      const on = SoundFX.toggle();
+      dom.btnSound.innerHTML = on ? '🔊 <span class="btn-label">音效</span>' : '🔇 <span class="btn-label">靜音</span>';
+    });
+
+    dom.btnFullscreen.addEventListener('click', function () {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+        if (req) {
+          const res = req.call(document.documentElement);
+          if (res && typeof res.catch === 'function') res.catch(function () {});
+        }
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          const res = exit.call(document);
+          if (res && typeof res.catch === 'function') res.catch(function () {});
+        }
+      }
+    });
+
+    applyDisplayMode();
+  }
+
+  initControls();
+})(window);
+
+  </script>
+</body>
+</html>
